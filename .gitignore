@@ -1,0 +1,17 @@
+# Build artifacts
+/build/
+/dist/
+/out/
+*.o
+*.a
+*.test
+*.log
+
+# Local notes and caches
+.local/
+notes/
+*.tmp
+.DS_Store
+
+# Local Gno toolchain binaries
+.gno/

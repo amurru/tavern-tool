@@ -62,11 +62,15 @@ func jobJSONObject(job *Job) string {
 		",\"deliveryDeadline\":" + strconv.FormatInt(job.DeliveryDeadline, 10) +
 		",\"deliveryWindowBlocks\":" + strconv.FormatInt(job.DeliveryWindowBlocks, 10) +
 		",\"reviewWindowBlocks\":" + strconv.FormatInt(job.ReviewWindowBlocks, 10) +
+		",\"submittedHeight\":" + strconv.FormatInt(job.SubmittedHeight, 10) +
+		",\"reviewDeadline\":" + strconv.FormatInt(reviewDeadline(job), 10) +
+		",\"deliverableHash\":" + jsonQuote(job.DeliverableHash) +
 		",\"arbiter\":" + jsonQuote(job.Arbiter.String()) +
 		",\"state\":" + jsonQuote(jobStateName(job.State)) +
 		",\"acceptedBidID\":" + strconv.Itoa(job.AcceptedBidID) +
 		",\"createdHeight\":" + strconv.FormatInt(job.CreatedHeight, 10) +
 		",\"disputeDeadline\":" + strconv.FormatInt(job.DisputeDeadline, 10) +
+		",\"disputeReasonHash\":" + jsonQuote(job.DisputeReasonHash) +
 		"}"
 }
 
@@ -159,9 +163,66 @@ func unimplementedView() string {
 	return "{\"status\":\"unimplemented\",\"step\":\"realm-slice-1\"}"
 }
 
-// ProfileJSON is a placeholder until the profile slice.
-func ProfileJSON(addr address) string {
-	return unimplementedView()
+// workJSONObject renders one work record for a viewer address. The role says
+// how the viewer participated in that job.
+func workJSONObject(rec *WorkRecord, viewer address) string {
+	role := "client"
+	if rec.Freelancer == viewer {
+		role = "freelancer"
+	}
+	return "{" +
+		"\"jobID\":" + strconv.Itoa(rec.JobID) +
+		",\"client\":" + jsonQuote(rec.Client.String()) +
+		",\"freelancer\":" + jsonQuote(rec.Freelancer.String()) +
+		",\"amount\":" + strconv.FormatInt(rec.Amount, 10) +
+		",\"deliverableHash\":" + jsonQuote(rec.DeliverableHash) +
+		",\"completedHeight\":" + strconv.FormatInt(rec.CompletedHeight, 10) +
+		",\"outcome\":" + jsonQuote(rec.Outcome) +
+		",\"late\":" + boolString(rec.Late) +
+		",\"role\":" + jsonQuote(role) +
+		"}"
+}
+
+// ProfileJSON returns a newest-first page of work records where addr is the
+// client or the freelancer. limit is clamped to 1..MaxPageSize.
+func ProfileJSON(addr address, offset, limit int) string {
+	limit = clampLimit(limit)
+
+	total := 0
+	for _, id := range jobIDs {
+		rec := workRecords[id]
+		if rec != nil && (rec.Client == addr || rec.Freelancer == addr) {
+			total++
+		}
+	}
+
+	capHint := limit
+	if total < capHint {
+		capHint = total
+	}
+	items := make([]string, 0, capHint)
+	if offset >= 0 && offset < total {
+		seen := 0
+		for i := len(jobIDs) - 1; i >= 0 && len(items) < limit; i-- {
+			rec := workRecords[jobIDs[i]]
+			if rec == nil || (rec.Client != addr && rec.Freelancer != addr) {
+				continue
+			}
+			if seen < offset {
+				seen++
+				continue
+			}
+			items = append(items, workJSONObject(rec, addr))
+		}
+	}
+
+	return "{" +
+		"\"address\":" + jsonQuote(addr.String()) +
+		",\"records\":[" + joinStrings(items, ",") + "]" +
+		",\"offset\":" + strconv.Itoa(offset) +
+		",\"limit\":" + strconv.Itoa(limit) +
+		",\"total\":" + strconv.Itoa(total) +
+		"}"
 }
 
 // StatsJSON is a placeholder until the stats slice.

@@ -2,7 +2,9 @@
 
 Working name: **Bench**. A Gno-native hiring bench for crypto freelancers.
 
-Status: specification. No application code yet.
+Status: specification plus implemented realm slices 1 and 2 (jobs, bids,
+delivery, timeouts, disputes). Frontend, gnoweb rendering and Onyx deploy are
+pending.
 
 Hackathon: Gnome Tavern on DoraHacks, Gno.land. Submissions close 2026-12-18 at 01:00 UTC.
 
@@ -104,11 +106,14 @@ type Job struct {
     DeliveryDeadline    int64
     DeliveryWindowBlocks int64
     ReviewWindowBlocks  int64
+    SubmittedHeight     int64
+    DeliverableHash     string
     Arbiter             address
     State               JobState
     AcceptedBidID       int
     CreatedHeight       int64
     DisputeDeadline     int64
+    DisputeReasonHash   string
 }
 
 type Bid struct {
@@ -130,6 +135,7 @@ type WorkRecord struct {
     DeliverableHash string
     CompletedHeight int64
     Outcome         string
+    Late            bool
 }
 ```
 
@@ -147,6 +153,7 @@ Job:
 - `Open -> Cancelled` when the client cancels before accepting a bid.
 - `Assigned -> Submitted` when the accepted freelancer submits work.
 - `Assigned -> Abandoned` when the client claims abandonment after the delivery deadline.
+- `Assigned -> Disputed` when either party raises a dispute before submission.
 - `Submitted -> Completed` when the client approves, or when the freelancer claims the review timeout.
 - `Submitted -> Disputed` when either party raises a dispute.
 - `Disputed -> Completed` when the arbiter resolves, or when the dispute timeout resolves.
@@ -181,6 +188,7 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
   - Payable. Job must be `Open` and before `BidDeadlineHeight`.
   - Caller must not be the client.
   - One active bid per freelancer per job.
+  - `amount` must be greater than 0 and no greater than `job.Budget`.
   - Bond is `max(amount / 10, 1 GNOT)`. The attached amount must equal the bond.
   - Store the bid as `Active`.
 - `WithdrawBid(cur realm, bidID int)`
@@ -194,43 +202,60 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
 
 - `SubmitWork(cur realm, jobID int, deliverableHash string)`
   - Accepted freelancer only. Job must be `Assigned`.
-  - Reject empty hash.
-  - Set the job to `Submitted`. Late submission is allowed but the work record notes the lateness.
+  - `deliverableHash` must be 64 lowercase hex characters.
+  - Store `SubmittedHeight` and `DeliverableHash`, set the job to `Submitted`.
+    Late submission is allowed; the work record records whether
+    `SubmittedHeight > DeliveryDeadline`.
 - `ApproveWork(cur realm, jobID int)`
   - Client only. Job must be `Submitted`.
-  - Release escrow to the freelancer, return the bond, mark the job `Completed`, and write a `WorkRecord` with outcome `completed`.
+  - Pay the accepted bid amount from escrow to the freelancer and return the
+    escrow remainder, if any, to the client. Return the bond to the
+    freelancer. Mark the job `Completed` and write a `WorkRecord` with outcome
+    `completed` and `Amount` equal to the amount paid to the freelancer.
 - `RejectWork(cur realm, jobID int, reasonHash string)`
   - Client only. Job must be `Submitted`.
-  - Set the job to `Disputed`, record the reason hash, and set `DisputeDeadline`.
+  - `reasonHash` must be 64 lowercase hex characters.
+  - Store `DisputeReasonHash`, set the job to `Disputed`, and set
+    `DisputeDeadline = height + ReviewWindowBlocks`.
 - `ClaimReviewTimeout(cur realm, jobID int)`
-  - Accepted freelancer only. Job must be `Submitted` and the review window must have passed.
-  - Release escrow to the freelancer, return the bond, mark `Completed`, and write a `WorkRecord` with outcome `completed_by_timeout`.
+  - Accepted freelancer only. Job must be `Submitted` and
+    `height >= SubmittedHeight + ReviewWindowBlocks`.
+  - Settle exactly like `ApproveWork`, with outcome `completed_by_timeout`.
 - `ClaimAbandonment(cur realm, jobID int)`
-  - Client only. Job must be `Assigned` and the delivery deadline must have passed.
-  - Refund escrow to the client, transfer the bond to the client, mark `Abandoned`, and write a `WorkRecord` with outcome `abandoned`.
+  - Client only. Job must be `Assigned` and `height >= DeliveryDeadline`.
+  - Refund escrow to the client, transfer the bond to the client, mark
+    `Abandoned`, and write a `WorkRecord` with outcome `abandoned` and
+    `Amount` 0.
 
 ### Disputes
 
 - `RaiseDispute(cur realm, jobID int, reasonHash string)`
   - Client or accepted freelancer. Job must be `Assigned` or `Submitted`.
-  - Set the job to `Disputed` and set `DisputeDeadline`.
+  - `reasonHash` must be 64 lowercase hex characters.
+  - Store `DisputeReasonHash`, set the job to `Disputed`, and set
+    `DisputeDeadline = height + ReviewWindowBlocks`.
 - `ResolveDispute(cur realm, jobID int, clientShareBps int64, bondToClient bool)`
-  - Arbiter only. Job must be `Disputed` and before `DisputeDeadline`.
+  - Arbiter only. Job must be `Disputed` and `height < DisputeDeadline`.
   - `clientShareBps` must be between 0 and 10000.
-  - Split the escrow between client and freelancer by basis points.
-  - Return the bond to the freelancer, or send it to the client when `bondToClient` is true.
-  - Mark `Completed` and write a `WorkRecord` with outcome `disputed`.
+  - Split the full escrow between client and freelancer by basis points,
+    rounding the client share down and giving the remainder to the
+    freelancer. Return the bond to the freelancer, or send it to the client
+    when `bondToClient` is true.
+  - Mark `Completed` and write a `WorkRecord` with outcome `disputed` and
+    `Amount` equal to the freelancer share.
 - `ResolveDisputeTimeout(cur realm, jobID int)`
-  - Anyone may call after `DisputeDeadline`.
+  - Anyone may call when `height >= DisputeDeadline`.
   - Split escrow 50/50 and return the bond to the freelancer.
-  - Mark `Completed` and write a `WorkRecord` with outcome `dispute_timeout`.
+  - Mark `Completed` and write a `WorkRecord` with outcome `dispute_timeout`
+    and `Amount` equal to the freelancer share.
 
 ### Views
 
 - `JobJSON(id int) string`
 - `JobsJSON(offset, limit int) string` (newest first, descending job ID)
 - `BidsJSON(jobID, offset, limit int) string`
-- `ProfileJSON(addr address) string`
+- `ProfileJSON(addr address, offset, limit int) string` (work records where
+  the address is client or freelancer, newest first)
 - `StatsJSON() string`
 - `Render(path string) string`
 
@@ -240,16 +265,38 @@ View functions return bounded strings. Pagination is mandatory. The frontend rea
 > section 7 above), and `BidsJSON` gained `offset` and `limit` because bids
 > accumulate without bound on a long-lived `Open` job.
 
+> Amendments 2026-12-02 (pre-deploy, reversible):
+>
+> - C5: `Job` gains `SubmittedHeight`, `DeliverableHash` and
+>   `DisputeReasonHash`. The review deadline is derived as
+>   `SubmittedHeight + ReviewWindowBlocks`. The dispute deadline reuses the
+>   job's `ReviewWindowBlocks` as the arbiter response window, so a bidder can
+>   see the arbitration time limit before bidding.
+> - C6: `WorkRecord` gains `Late`, measured when work is submitted.
+> - C7: approval and review timeout pay the accepted bid amount, not the whole
+>   budget, and refund the remainder to the client. A freelancer cannot be
+>   paid more than the job budget.
+> - C8: `SubmitBid` rejects `amount > job.Budget`. This closes the
+>   over-budget bid gap: without it, settlement could owe more than escrow.
+> - C9: `deliverableHash` and `reasonHash` use the same 64-character lowercase
+>   hex bound as the other hashes.
+> - C10: `ProfileJSON` gains `offset` and `limit` for the same reason as
+>   `BidsJSON`.
+> - C11: an accepted bond is held only while its job is `Assigned`,
+>   `Submitted` or `Disputed`. It is returned or forfeited exactly once when
+>   the job reaches `Completed` or `Abandoned`.
+
 ## 8. Accounting invariants
 
 The realm must never spend more than it holds.
 
 - Escrow for every open, assigned, submitted or disputed job remains in the realm until release, refund or resolution.
 - Active bid bonds remain in the realm until the bid is withdrawn, rejected or settled.
+- An accepted bond remains in the realm while the job is assigned, submitted or disputed, and is returned or forfeited exactly once at settlement.
 - A job can release escrow only once.
 - A bond can be refunded, forfeited or returned only once.
 - After every test scenario, assert:
-  - `realm balance >= sum(open escrow) + sum(active bonds)`
+  - `realm balance >= sum(open escrow) + sum(active bonds) + sum(accepted bonds on assigned, submitted or disputed jobs)`
   - No job is `Completed` without a work record.
   - No bid is both `Accepted` and refunded.
 
@@ -296,7 +343,7 @@ These follow the official Gno security guide.
 
 ### Local end-to-end
 
-- Two keys in `gnodev`.
+- Three keys in `gnodev`: client, freelancer, arbiter.
 - Client posts a job, two freelancers bid, client accepts, freelancer submits, client approves.
 - Repeat with a timeout and a dispute.
 

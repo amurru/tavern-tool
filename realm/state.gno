@@ -90,6 +90,59 @@ func bondFor(amount int64) int64 {
 	return b
 }
 
+// isCustodyJobState reports whether a job still holds its accepted bond.
+func isCustodyJobState(s JobState) bool {
+	return s == JobAssigned || s == JobSubmitted || s == JobDisputed
+}
+
+// reviewDeadline returns the height at which a submitted job can be settled
+// by the freelancer through the review timeout. Zero means no submission.
+func reviewDeadline(job *Job) int64 {
+	if job.SubmittedHeight <= 0 {
+		return 0
+	}
+	return addHeight(job.SubmittedHeight, job.ReviewWindowBlocks)
+}
+
+// submittedLate reports whether the work was submitted after the delivery
+// deadline. Abandoned jobs and jobs with no submission are never late.
+func submittedLate(job *Job) bool {
+	if job.SubmittedHeight <= 0 || job.DeliveryDeadline <= 0 {
+		return false
+	}
+	return job.SubmittedHeight > job.DeliveryDeadline
+}
+
+// splitEscrow divides escrow by basis points. The client share is rounded
+// down so the two shares always sum to escrow exactly. Whole and remainder
+// parts are multiplied separately to keep the product inside int64 even at
+// MaxBudget.
+func splitEscrow(escrow, clientShareBps int64) (client, freelancer int64) {
+	whole := escrow / 10000 * clientShareBps
+	part := escrow % 10000 * clientShareBps / 10000
+	client = whole + part
+	freelancer = escrow - client
+	return
+}
+
+// acceptedBid returns the accepted bid of a job, or panics if the stored job
+// and bid state disagree.
+func acceptedBid(job *Job) *Bid {
+	bid := bids[job.AcceptedBidID]
+	if bid == nil || bid.JobID != job.ID || bid.State != BidAccepted {
+		panic(ErrInternalState)
+	}
+	return bid
+}
+
+// boolString renders a bool for JSON and event attributes.
+func boolString(b bool) string {
+	if b {
+		return "true"
+	}
+	return "false"
+}
+
 // clampLimit clamps a view page size into 1..MaxPageSize.
 func clampLimit(limit int) int {
 	if limit < 1 {

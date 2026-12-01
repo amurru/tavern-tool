@@ -70,8 +70,15 @@ func assertAccounting(t *testing.T, rlm realm, realmAddr address) {
 	}
 
 	for _, bid := range bids {
-		if bid.State == BidActive || bid.State == BidAccepted {
+		if bid.State == BidActive {
 			required += bid.Bond
+			continue
+		}
+		if bid.State == BidAccepted {
+			job := jobs[bid.JobID]
+			if job != nil && isCustodyJobState(job.State) {
+				required += bid.Bond
+			}
 		}
 	}
 
@@ -276,6 +283,12 @@ func TestBidValidation(cur realm, t *testing.T) {
 	})
 
 	testing.SetHeight(15)
+	testing.SetOriginSend(ugnot(2000000))
+	testing.SetRealm(testing.NewUserRealm(fa))
+	expectPanic(t, "bid above budget", func() {
+		SubmitBid(cross(cur), jobID, 20000001, hashPlanA)
+	})
+
 	testing.SetOriginSend(ugnot(1800000))
 	bidA := SubmitBid(cross(cur), jobID, 18000000, hashPlanA)
 	if bids[bidA].Bond != 1800000 {
@@ -474,15 +487,15 @@ func TestViews(cur realm, t *testing.T) {
 	fa := testAddr("freelancer-a")
 	fb := testAddr("freelancer-b")
 	arbiter := testAddr("arbiter")
-	testing.IssueCoins(benchAddr, ugnot(33400000))
+	testing.IssueCoins(benchAddr, ugnot(43400000))
 
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
 	job1 := PostJob(cross(cur), "One", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
 	testing.SetOriginSend(ugnot(10000000))
 	PostJob(cross(cur), "Two", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
-	testing.SetOriginSend(ugnot(10000000))
-	job3 := PostJob(cross(cur), "Three", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+	testing.SetOriginSend(ugnot(20000000))
+	job3 := PostJob(cross(cur), "Three", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -533,8 +546,13 @@ func TestViews(cur realm, t *testing.T) {
 		t.Fatalf("out of range bid offset must be empty")
 	}
 
+	profile := ProfileJSON(client, 0, 10)
+	if !strings.Contains(profile, "\"total\":0") || !strings.Contains(profile, "\"records\":[]") {
+		t.Fatalf("empty ProfileJSON: %s", profile)
+	}
+
 	stub := unimplementedView()
-	if ProfileJSON(client) != stub || StatsJSON() != stub || Render("/") != stub {
+	if StatsJSON() != stub || Render("/") != stub {
 		t.Fatalf("stub views must return the versioned placeholder")
 	}
 	assertAccounting(t, cur, benchAddr)

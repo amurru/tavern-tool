@@ -39,11 +39,14 @@ type Job struct {
 	DeliveryDeadline     int64
 	DeliveryWindowBlocks int64
 	ReviewWindowBlocks   int64
+	SubmittedHeight      int64
+	DeliverableHash      string
 	Arbiter              address
 	State                JobState
 	AcceptedBidID        int
 	CreatedHeight        int64
 	DisputeDeadline      int64
+	DisputeReasonHash    string
 }
 
 // Bid is the canonical bid record from docs/BENCH.md section 6.
@@ -59,7 +62,7 @@ type Bid struct {
 }
 
 // WorkRecord is the canonical portable work record from docs/BENCH.md section
-// 6. It is defined now so later delivery and dispute specs do not rename it.
+// 6. It is written once, at settlement.
 type WorkRecord struct {
 	JobID           int
 	Client          address
@@ -68,4 +71,5 @@ type WorkRecord struct {
 	DeliverableHash string
 	CompletedHeight int64
 	Outcome         string
+	Late            bool
 }

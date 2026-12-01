@@ -241,16 +241,31 @@ scope. This slice cannot introduce a cross-module conflict.
   written, per the blueprint's own constraint. If `IsUserCall` semantics
   differ from expectations, every payable guard changes - catch it in
   RB-002, not RB-005.
-- F8: `SubmitBid` does not cap `amount` at `job.Budget`; BENCH.md section 7
-  only requires `amount > 0`. A bid above escrow leaves the realm short when
-  the delivery slice pays it out. Decide before `ApproveWork` ships: cap the
-  bid at accept time, cap it in `SubmitBid`, or pay `min(amount, escrow)`.
-  Do not change the approved bid spec silently.
+- F8: `SubmitBid` did not cap `amount` at `job.Budget`; BENCH.md section 7
+  only required `amount > 0`. A bid above escrow would have left the realm
+  short when the delivery slice paid it out. Resolved on 2026-12-02 by
+  amendment C8: `SubmitBid` rejects `amount > job.Budget`, and `AcceptBid`
+  re-checks the cap before assigning.
+- F9: late submission can defeat abandonment. `SubmitWork` accepts work after
+  `DeliveryDeadline`, while `ClaimAbandonment` requires the job to still be
+  `Assigned`. A freelancer who submits after the deadline but before the
+  client claims abandonment moves the job to `Submitted`, and can later claim
+  the review timeout if the client stays silent. This follows the approved
+  spec ("late submission is allowed") and does not break custody, but it
+  weakens the deadline. Production-hardening options: reject late work, cap
+  the late window, or allow abandonment after a late submission. Not changed
+  in this slice.
+- F10: `ProfileJSON` computes `total` by scanning every job, so its cost grows
+  with the total job count, not with the caller's records. This is acceptable
+  for the hackathon and for current page sizes, but a per-address work-record
+  index would be the scalable design.
 
-Status after RB-005 (2026-12-01): F1 applied in `docs/BENCH.md`; F4 resolved
+Status after RB-011 (2026-12-02): F1 applied in `docs/BENCH.md`; F4 resolved
 with a three-key flow; F6 implemented as newest-first `JobsJSON`; F7 resolved
-by the verified API list in `docs/REALM-BLUEPRINT.md`. F2, F3, and F8 remain
-open for the delivery and dispute slice.
+by the verified API list in `docs/REALM-BLUEPRINT.md`; F8 resolved by C8.
+F2, F3, F9 and F10 remain open as production-hardening follow-ups. Delivery,
+timeout and dispute settlement are implemented and covered by tests and the
+local flow.
 
 ## Approval gate summary
 

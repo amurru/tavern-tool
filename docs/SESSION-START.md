@@ -20,8 +20,11 @@ Working name: Bench. The name must not start with "Gno".
 
 ## Current state
 
-- Specification complete: `docs/BENCH.md`.
-- No application code yet.
+- Specification complete: `docs/BENCH.md`, including amendments C1-C11.
+- Realm slices 1 and 2 implemented in `realm/`: jobs, bids, escrow, bonds,
+  delivery, approval, review timeout, abandonment and disputes.
+- `StatsJSON` and gnoweb `Render` are versioned stubs. The TypeScript frontend
+  is not started.
 - No realm deployment yet.
 - A funded Onyx key exists locally. Do not put the key name, address, passphrase path or balance in this public file. The private handoff is in `.local/SESSION.md`, which is gitignored.
 - Toolchain installed locally in `.gno/bin`: `gno` v1.8.0, `gnokey` v1.8.0, `gnodev` v1.8.0.
@@ -39,9 +42,10 @@ Working name: Bench. The name must not start with "Gno".
 ## Implementation order
 
 1. Create the realm package and `gnomod.toml`.
-2. Implement the state types, job lifecycle, bidding and bond accounting.
+2. Implement the state types, job lifecycle, bidding, bond accounting,
+   delivery, timeouts and disputes.
 3. Write `_test.gno` tests for every state transition, role check and accounting invariant.
-4. Run `gno test .` and a two-key `gnodev` flow.
+4. Run `gno test .` and a three-key `gnodev` flow covering approval, timeout and dispute.
 5. Deploy the realm to Onyx and smoke test with `gnokey`.
 6. Build the TypeScript frontend against the deployed realm.
 7. Implement gnoweb `Render` pages for jobs and profiles.
@@ -52,11 +56,11 @@ Working name: Bench. The name must not start with "Gno".
 ```bash
 export PATH="$PWD/.gno/bin:$PATH"
 
-# Local tests
-gno test ./realm/...
+# Local tests (run from realm/; the repo root has no gnomod.toml)
+cd realm && GNOROOT=/path/to/gno-v1.8.0 gno test .
 
-# Local chain
-gnodev ./realm
+# Local chain (from realm/)
+GNOROOT=/path/to/gno-v1.8.0 gnodev local -no-web -no-examples .
 
 # Deploy template
 gnokey maketx addpkg \
@@ -85,7 +89,7 @@ Use the actual key name and address from `.local/SESSION.md` in a private sessio
 
 - Realm deployed on Onyx and linked from the README.
 - Frontend deployed and linked from the README.
-- Full job, bid, escrow, bond, timeout and dispute flow demonstrated with two accounts.
+- Full job, bid, escrow, bond, timeout and dispute flow demonstrated with three accounts: client, freelancer and arbiter.
 - Tests pass.
 - README explains the product and how to use it.
 - Demo video recorded.

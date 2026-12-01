@@ -35,6 +35,9 @@ func SubmitBid(cur realm, jobID int, amount int64, planHash string) int {
 	if amount <= 0 || amount > MaxBudget {
 		panic(ErrInvalidAmount)
 	}
+	if amount > job.Budget {
+		panic(ErrBidAboveBudget)
+	}
 	if !isLowerHex64(planHash) {
 		panic(ErrInvalidHash)
 	}
@@ -143,6 +146,9 @@ func AcceptBid(cur realm, jobID, bidID int) {
 	}
 	if winner.State != BidActive {
 		panic(ErrBidNotActive)
+	}
+	if winner.Amount > job.Budget {
+		panic(ErrBidAboveBudget)
 	}
 	if job.Arbiter == winner.Freelancer {
 		panic(ErrArbiterConflict)

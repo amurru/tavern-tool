@@ -455,3 +455,92 @@ plan wording above.
 - [x] Accounting invariants hold after every test and after every flow step.
 - [x] No delivery, timeout, dispute, frontend, deploy, or `.local` changes in
   the diff. No secrets in code, tests, or docs.
+
+## Implementation record (2026-12-02): delivery, timeouts and disputes
+
+RB-006 through RB-011 are implemented on top of the committed job and bid
+slice. `docs/BENCH.md` remains the source of truth; amendments C5 through C11
+record the spec changes made before code. Nothing is deployed.
+
+### Delivered
+
+- `types.gno`: `Job.SubmittedHeight`, `Job.DeliverableHash`,
+  `Job.DisputeReasonHash`, `WorkRecord.Late`.
+- `state.gno`: `reviewDeadline`, `submittedLate`, `splitEscrow`,
+  `isCustodyJobState`, `acceptedBid`, `boolString`.
+- `delivery.gno`: `SubmitWork`, `ApproveWork`, `ClaimReviewTimeout`,
+  `ClaimAbandonment`, shared `settleWork` and `recordWork`.
+- `dispute.gno`: `RejectWork`, `RaiseDispute`, `ResolveDispute`,
+  `ResolveDisputeTimeout`.
+- `views.gno`: `ProfileJSON(addr, offset, limit)` with a `role` field;
+  `JobJSON` gained the delivery and dispute fields.
+- `bid.gno`: `SubmitBid` rejects `amount > job.Budget`; `AcceptBid` re-checks
+  the cap before assignment.
+- `delivery_test.gno`, `dispute_test.gno`: 15 additional tests covering every
+  new transition, role, deadline boundary, double-settlement guard, split
+  arithmetic and the accounting invariant.
+
+### Decisions and deviations
+
+- C5-C11 are applied exactly as written in `docs/BENCH.md`.
+- Approval pays the accepted bid amount, refunds the escrow remainder to the
+  client, and returns the bond to the freelancer (C7).
+- An assigned or submitted job that enters dispute uses the job's
+  `ReviewWindowBlocks` as the arbiter window. `ResolveDispute` is legal while
+  `height < DisputeDeadline`; `ResolveDisputeTimeout` is legal at
+  `height >= DisputeDeadline`, so the two paths never overlap.
+- `splitEscrow` multiplies whole and remainder parts separately, so a
+  10000-bps split at `MaxBudget` does not overflow `int64`.
+- An abandoned job writes a work record with outcome `abandoned` and amount
+  0, so `Completed` and `Abandoned` both leave a portable record.
+- `ResolveDispute` and `ResolveDisputeTimeout` emit the shared
+  `JobCompleted` event first and their dispute-specific event second. Coin
+  sends happen after all state and work-record writes.
+- Tests are split by concern: `delivery_test.gno` for submission, approval,
+  timeout, abandonment and profiles; `dispute_test.gno` for rejection,
+  raising, arbiter splits and timeout resolution.
+
+### Verified
+
+From `realm/` with `GNOROOT` pointed at a v1.8.0 stdlib tree:
+
+- `gno test -v .`: 22 tests pass, including the 7 from RB-005.
+- `gno lint .`: clean.
+- `gno fmt -diff .`: no diff.
+- Local `gnodev` flow: post, bid, accept, submit, approve (18 GNOT payout plus
+  2 GNOT refund plus 1.8 GNOT bond); review timeout after a 3-block window;
+  abandonment after a 1-block delivery window; rejection and a 60/40 arbiter
+  resolution (12 GNOT client, 8 GNOT freelancer, 1.8 GNOT bond). The realm
+  balance was zero after every settlement and the final `ProfileJSON` showed
+  all four outcomes. Steps are in `realm/LOCAL-FLOW.md`.
+
+### Definition of done
+
+- [x] Every function in BENCH.md section 7 is implemented, including
+  `ProfileJSON`; `StatsJSON` and `Render` remain the versioned stubs.
+- [x] Every new transition has a caller-role test, a wrong-state test, a
+  deadline-boundary test and a double-settlement test where applicable.
+- [x] Settlement transfers match the escrow and bond rules exactly, and the
+  post-settlement realm balance is zero in unit tests and on `gnodev`.
+- [x] Work records are written once per settled job and are visible through
+  `ProfileJSON` with the correct role and outcome.
+- [x] `gno test .`, `gno lint .` and `gno fmt -diff .` pass from `realm/`.
+- [x] No frontend, deploy or `.local` changes. No secrets in code, tests or
+  docs.
+
+### Risks still open
+
+- F2: `AcceptBid` refund-loop gas is bounded only by the per-job bid list.
+- F3: accepting a bid after `BidDeadlineHeight` is still allowed. The
+  delivery slice does not change it; decide before the production-hardening
+  pass.
+- F9: late submission can defeat abandonment. Once the freelancer submits
+  after `DeliveryDeadline`, the job leaves `Assigned`, so the client can no
+  longer claim abandonment. If the client stays silent, the freelancer can
+  claim the review timeout. This follows the approved spec but weakens the
+  delivery deadline; decide in production hardening.
+- F10: `ProfileJSON` counts `total` by scanning all jobs, so its cost grows
+  with the job count. A per-address work-record index is the scalable design.
+- Large job and profile pages remain expensive to render because each record
+  costs several million gas. The views cap at 100 items; the frontend should
+  request small pages.

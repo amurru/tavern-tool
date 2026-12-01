@@ -102,6 +102,7 @@ type Job struct {
     Escrow              int64
     BidDeadlineHeight   int64
     DeliveryDeadline    int64
+    DeliveryWindowBlocks int64
     ReviewWindowBlocks  int64
     Arbiter             address
     State               JobState
@@ -132,6 +133,12 @@ type WorkRecord struct {
 }
 ```
 
+> Amendment 2026-12-01 (pre-code, reversible): `Job.DeliveryWindowBlocks`
+> added. `AcceptBid` needs the delivery window captured at post time to set
+> `DeliveryDeadline = currentHeight + deliveryWindowBlocks`, and storing the
+> window keeps the deadline derivable from state. This field is frozen once
+> the realm is deployed on Onyx.
+
 ### State transitions
 
 Job:
@@ -147,7 +154,7 @@ Job:
 Bid:
 
 - `Active -> Accepted` for the winning bid.
-- `Active -> Rejected` for losing bids when a winner is accepted.
+- `Active -> Rejected` for losing bids when a winner is accepted, and for every still-active bid when the job is cancelled.
 - `Active -> Withdrawn` when the freelancer withdraws before acceptance.
 
 ## 7. Functions
@@ -163,6 +170,10 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
   - Store escrow equal to budget.
 - `CancelJob(cur realm, jobID int)`
   - Client only. Job must be `Open`. Refund escrow to the client.
+  - Also refund every still-active bid bond on the job and mark those bids
+    `Rejected`; `Withdrawn` and other terminal bids are left untouched. This
+    prevents bonds from being stranded when the only withdrawal path requires
+    the job to remain `Open`.
 
 ### Bidding
 
@@ -217,13 +228,17 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
 ### Views
 
 - `JobJSON(id int) string`
-- `JobsJSON(offset, limit int) string`
-- `BidsJSON(jobID int) string`
+- `JobsJSON(offset, limit int) string` (newest first, descending job ID)
+- `BidsJSON(jobID, offset, limit int) string`
 - `ProfileJSON(addr address) string`
 - `StatsJSON() string`
 - `Render(path string) string`
 
 View functions return bounded strings. Pagination is mandatory. The frontend reads these through ABCI JSON queries. gnoweb reads `Render`.
+
+> Amendment 2026-12-01: `CancelJob` now refunds still-active bid bonds (see
+> section 7 above), and `BidsJSON` gained `offset` and `limit` because bids
+> accumulate without bound on a long-lived `Open` job.
 
 ## 8. Accounting invariants
 

@@ -1,0 +1,3 @@
+module = "gno.land/r/benchowner/bench"
+
+gno = "0.9"

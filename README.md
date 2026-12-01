@@ -1,17 +1,61 @@
-# Gnome Tavern hackathon repo
+# Bench
 
-Contest: Gnome Tavern hackathon (Gno.land), hosted on DoraHacks.
-Submission deadline: 2026-12-18 01:00 UTC.
+**Bench is a Gno-native hiring bench for crypto freelancers.** Clients escrow a job
+budget in GNOT. Freelancers bid with a refundable commitment bond. The client
+accepts one bid, the freelancer submits a deliverable hash, and approval releases
+escrow, returns the bond, and writes a portable on-chain work record. Timeouts
+and a named arbiter handle non-delivery and disputes.
 
-Track: tool, not dApp.
+Status: in development for the Gnome Tavern hackathon. No live deployment yet.
 
-Entry requirements:
-- A live deployment on the Onyx testnet, with the deployment link.
-- A public repo (GitHub, GitLab or Bitbucket) with a genuine Gno component.
-- A README, a demo video, and a short description.
-- The project name must not carry the "Gno" prefix.
+## Why
 
-Disqualified: mockups or slides only, undeployed code, no Gno component,
-duplicates, or a project name with the "Gno" prefix.
+Web2 freelance marketplaces charge high fees, hold funds, restrict accounts and
+countries, and lock reputation inside the platform. Bench keeps the money and the
+work record on Gno.land:
 
-Source task: [T-0044](docs/T-0044.md), copied into this repo.
+- The client's budget is escrowed in the realm.
+- The freelancer's bid carries a commitment bond.
+- Both sides have something at stake.
+- Completed work becomes a public record that other realms can read.
+
+## Documentation
+
+- [Product and implementation spec](docs/BENCH.md)
+- [Session start notes](docs/SESSION-START.md)
+- Hackathon brief: [docs/T-0044.md](docs/T-0044.md)
+
+## Repository layout
+
+```
+docs/       product and hackathon documentation
+realm/      Gno realm and tests (planned)
+web/        TypeScript frontend (planned)
+.gno/       local toolchain binaries, gitignored
+```
+
+## Development
+
+The toolchain is installed locally in `.gno/bin`.
+
+```bash
+export PATH="$PWD/.gno/bin:$PATH"
+gno version
+gno test ./realm/...
+gnodev ./realm
+```
+
+Deployment targets the Onyx testnet, chain id `onyx-1`, RPC
+`https://rpc.onyx.testnets.gno.land:443`.
+
+## Security
+
+Bench handles escrow and bonds, so the realm follows the Gno security guide:
+explicit crossing functions, `cur.IsCurrent()`, `cur.Previous().IsUserCall()` for
+payment guards, no exported pointers to mutable state, no caller-supplied
+callbacks, and checks-effects-interactions.
+
+## Hackathon
+
+Gnome Tavern on DoraHacks, Gno.land. Submissions close 2026-12-18 at 01:00 UTC.
+The entry is a dApp with a genuine Gno realm and a TypeScript frontend.

@@ -48,13 +48,15 @@ Run from `realm/` so the loader detects the package workspace:
 
 ```bash
 export BENCH_RPC=127.0.0.1:26657
-gnodev local -no-web -no-examples \
+gnodev local -no-examples \
   -home "$BENCH_HOME" \
   -node-rpc-listener "$BENCH_RPC" \
+  -web-listener 127.0.0.1:8888 \
   .
 ```
 
-Wait for `node is ready`. Leave this terminal running.
+Wait for `node is ready`. Leave this terminal running. gnoweb is at
+`http://127.0.0.1:8888`.
 
 In a second terminal, share the same environment, collect the three addresses
 and define the fixed hashes:
@@ -362,7 +364,25 @@ includes a `role` field, and takes an `address` argument, hence the
 `address("...")` cast in the query expression. Out-of-range offsets return an
 empty page with `total` set.
 
-## 13. Accounting invariant
+## 13. gnoweb pages
+
+gnoweb separates the package path from the `Render` argument with a colon:
+
+```text
+http://127.0.0.1:8888/r/benchowner/bench                       open jobs board
+http://127.0.0.1:8888/r/benchowner/bench:/jobs                 paginated board
+http://127.0.0.1:8888/r/benchowner/bench:/open                 open jobs only
+http://127.0.0.1:8888/r/benchowner/bench:/job/1                job detail
+http://127.0.0.1:8888/r/benchowner/bench:/job/1/bids/20        bid page
+http://127.0.0.1:8888/r/benchowner/bench:/u/<address>          public profile
+```
+
+Each job page links to action help pages such as
+`/r/benchowner/bench$help&func=SubmitBid&jobID=1`. gnoweb fills the function
+arguments and opens the wallet call flow. The same routes are linked from the
+frontend and from the job board.
+
+## 14. Accounting invariant
 
 At every point above the realm balance is at least:
 
@@ -379,7 +399,7 @@ During the flow:
 The unit tests assert the same invariant after every scenario. Run them from
 `realm/` with `gno test .`.
 
-## 14. Stop and clean up
+## 15. Stop and clean up
 
 Stop `gnodev` with Ctrl+C, then remove the throwaway keybase:
 

@@ -517,7 +517,8 @@ From `realm/` with `GNOROOT` pointed at a v1.8.0 stdlib tree:
 ### Definition of done
 
 - [x] Every function in BENCH.md section 7 is implemented, including
-  `ProfileJSON`; `StatsJSON` and `Render` remain the versioned stubs.
+  `ProfileJSON`. `StatsJSON` remains the versioned stub; `Render` is
+  implemented in `realm/render.gno` (see `docs/FRONTEND.md`).
 - [x] Every new transition has a caller-role test, a wrong-state test, a
   deadline-boundary test and a double-settlement test where applicable.
 - [x] Settlement transfers match the escrow and bond rules exactly, and the

@@ -2,9 +2,9 @@
 
 Working name: **Bench**. A Gno-native hiring bench for crypto freelancers.
 
-Status: specification plus implemented realm slices 1 and 2 (jobs, bids,
-delivery, timeouts, disputes). Frontend, gnoweb rendering and Onyx deploy are
-pending.
+Status: specification plus implemented realm and frontend. The realm covers
+jobs, bids, delivery, timeouts and disputes, and exposes gnoweb pages. The
+TypeScript frontend is in `web/`. Onyx deploy and the demo video are pending.
 
 Hackathon: Gnome Tavern on DoraHacks, Gno.land. Submissions close 2026-12-18 at 01:00 UTC.
 

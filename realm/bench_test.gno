@@ -552,8 +552,11 @@ func TestViews(cur realm, t *testing.T) {
 	}
 
 	stub := unimplementedView()
-	if StatsJSON() != stub || Render("/") != stub {
-		t.Fatalf("stub views must return the versioned placeholder")
+	if StatsJSON() != stub {
+		t.Fatalf("StatsJSON must return the versioned placeholder")
+	}
+	if page := Render("/"); !strings.Contains(page, "# Bench") || !strings.Contains(page, "One") {
+		t.Fatalf("Render board: %s", page)
 	}
 	assertAccounting(t, cur, benchAddr)
 }

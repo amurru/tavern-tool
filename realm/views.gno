@@ -229,8 +229,3 @@ func ProfileJSON(addr address, offset, limit int) string {
 func StatsJSON() string {
 	return unimplementedView()
 }
-
-// Render is a placeholder until the gnoweb slice.
-func Render(path string) string {
-	return unimplementedView()
-}

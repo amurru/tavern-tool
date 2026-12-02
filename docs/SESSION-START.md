@@ -23,9 +23,11 @@ Working name: Bench. The name must not start with "Gno".
 - Specification complete: `docs/BENCH.md`, including amendments C1-C11.
 - Realm slices 1 and 2 implemented in `realm/`: jobs, bids, escrow, bonds,
   delivery, approval, review timeout, abandonment and disputes.
-- `StatsJSON` and gnoweb `Render` are versioned stubs. The TypeScript frontend
-  is not started.
-- No realm deployment yet.
+- gnoweb pages implemented in `realm/render.gno`: job board, job detail,
+  profile and action help links. `StatsJSON` is still a versioned stub.
+- TypeScript/Vite/React frontend implemented in `web/`: job board, job detail,
+  posting, dashboard, profile and Adena transactions.
+- No realm or frontend deployment yet.
 - A funded Onyx key exists locally. Do not put the key name, address, passphrase path or balance in this public file. The private handoff is in `.local/SESSION.md`, which is gitignored.
 - Toolchain installed locally in `.gno/bin`: `gno` v1.8.0, `gnokey` v1.8.0, `gnodev` v1.8.0.
 - DoraHacks registration is done.
@@ -59,8 +61,12 @@ export PATH="$PWD/.gno/bin:$PATH"
 # Local tests (run from realm/; the repo root has no gnomod.toml)
 cd realm && GNOROOT=/path/to/gno-v1.8.0 gno test .
 
-# Local chain (from realm/)
-GNOROOT=/path/to/gno-v1.8.0 gnodev local -no-web -no-examples .
+# Local chain and gnoweb (from realm/)
+GNOROOT=/path/to/gno-v1.8.0 gnodev local -no-examples -web-listener 127.0.0.1:8888 .
+
+# Frontend
+cd web && npm install && npm run dev
+npm run build
 
 # Deploy template
 gnokey maketx addpkg \

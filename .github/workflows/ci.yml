@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+
+  brief-store:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: brief-store
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  # Realm tests need the Gno toolchain and a GNOROOT source tree, which are
+  # installed locally rather than in CI. Run them before pushing:
+  #   export PATH="$PWD/.gno/bin:$PATH"
+  #   export GNOROOT=/path/to/gno-v1.8.0
+  #   cd realm && gno test . && gno lint .

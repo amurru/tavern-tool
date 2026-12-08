@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { JobCard } from "../components/JobCard";
 import { Pagination } from "../components/Pagination";
-import { fetchJobs } from "../lib/gno";
+import { fetchJobs, fetchStats } from "../lib/gno";
 import { formatGnot } from "../lib/format";
 import { usePolling } from "../lib/usePolling";
 
@@ -17,6 +17,8 @@ type StatusFilter =
   | "completed"
   | "cancelled"
   | "abandoned";
+
+type SortMode = "newest" | "budget" | "closing";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "open", label: "Open for bids" },
@@ -34,17 +36,20 @@ export function BoardPage() {
     () => fetchJobs(0, 100),
     "board",
   );
+  const statsPoll = usePolling(() => fetchStats(), "board-stats");
   const [status, setStatus] = useState<StatusFilter>("open");
   const [skill, setSkill] = useState("");
+  const [sort, setSort] = useState<SortMode>("newest");
   const [offset, setOffset] = useState(0);
 
   const jobs = data?.jobs ?? [];
+  const stats = statsPoll.data;
   const openJobs = jobs.filter((job) => job.state === "open");
   const escrowed = openJobs.reduce((sum, job) => sum + job.escrow, 0);
 
   const filtered = useMemo(() => {
     const needle = skill.trim().toLowerCase();
-    return jobs.filter((job) => {
+    const list = jobs.filter((job) => {
       if (status !== "all" && job.state !== status) {
         return false;
       }
@@ -53,7 +58,17 @@ export function BoardPage() {
       }
       return true;
     });
-  }, [jobs, status, skill]);
+    if (sort === "budget") {
+      return [...list].sort((a, b) => b.budget - a.budget);
+    }
+    if (sort === "closing") {
+      const key = (job: (typeof list)[number]) =>
+        job.state === "open" ? job.bidDeadlineHeight : Number.MAX_SAFE_INTEGER;
+      return [...list].sort((a, b) => key(a) - key(b));
+    }
+    // The realm returns jobs newest first.
+    return list;
+  }, [jobs, status, skill, sort]);
 
   const pageItems = filtered.slice(offset, offset + PAGE_SIZE);
 
@@ -93,8 +108,27 @@ export function BoardPage() {
           </div>
           <div>
             <span>Completed jobs</span>
-            <strong>{jobs.filter((job) => job.state === "completed").length}</strong>
+            <strong>{stats ? stats.jobsCompleted : jobs.filter((job) => job.state === "completed").length}</strong>
           </div>
+          <div>
+            <span>Paid to freelancers</span>
+            <strong>{stats ? formatGnot(stats.totalPaid) : "-"}</strong>
+          </div>
+        </div>
+      </section>
+
+      <section className="how-strip" aria-label="How Bench works">
+        <div>
+          <strong>1. Escrow</strong>
+          <p>The client locks the job budget inside the realm before work starts.</p>
+        </div>
+        <div>
+          <strong>2. Bond</strong>
+          <p>Freelancers bid with a refundable commitment bond, so both sides have skin in the game.</p>
+        </div>
+        <div>
+          <strong>3. Settle</strong>
+          <p>Approval pays out. Timeouts and a named arbiter cover silence and disputes.</p>
         </div>
       </section>
 
@@ -127,6 +161,20 @@ export function BoardPage() {
                     {option.label}
                   </option>
                 ))}
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>Sort</span>
+              <select
+                value={sort}
+                onChange={(event) => {
+                  setSort(event.target.value as SortMode);
+                  setOffset(0);
+                }}
+              >
+                <option value="newest">Newest</option>
+                <option value="budget">Highest budget</option>
+                <option value="closing">Closing soon</option>
               </select>
             </label>
             <button className="button button-quiet" type="button" onClick={() => void refresh()}>

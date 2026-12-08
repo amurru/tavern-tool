@@ -49,6 +49,13 @@ export function shortAddress(address: string): string {
   return `${address.slice(0, 8)}...${address.slice(-4)}`;
 }
 
+export function shortHash(hash: string): string {
+  if (!hash) {
+    return "none";
+  }
+  return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
+}
+
 export function isHex64(value: string): boolean {
   return /^[0-9a-f]{64}$/.test(value.trim());
 }

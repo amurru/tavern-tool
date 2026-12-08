@@ -17,6 +17,7 @@ export function Layout() {
           <NavLink to="/" end>
             Jobs
           </NavLink>
+          <NavLink to="/freelancers">Freelancers</NavLink>
           <NavLink to="/post">Post a job</NavLink>
           <NavLink to="/dashboard">Dashboard</NavLink>
         </nav>

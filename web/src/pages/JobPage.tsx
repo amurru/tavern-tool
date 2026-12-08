@@ -1,51 +1,58 @@
 import { Link, useParams } from "react-router-dom";
+import { BidPlan } from "../components/BidPlan";
+import { CopyButton } from "../components/CopyButton";
 import { JobActions } from "../components/JobActions";
+import { OffchainText } from "../components/OffchainText";
 import { StatusBadge } from "../components/StatusBadge";
 import { TxStatus } from "../components/TxStatus";
 import { gnowebRenderUrl } from "../config";
 import { callRealm } from "../lib/adena";
+import { heightEta } from "../lib/clock";
 import { fetchBids, fetchJob } from "../lib/gno";
 import { formatGnot, shortAddress, splitSkills } from "../lib/format";
+import { useChainClock } from "../lib/useChainClock";
 import { usePolling } from "../lib/usePolling";
 import { useTx } from "../lib/useTx";
 import type { Job } from "../types";
 import { useWallet } from "../WalletContext";
 
-function shortHash(hash: string): string {
-  if (!hash) {
-    return "none";
-  }
-  return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
-}
-
-function HashRow({ label, hash }: { label: string; hash: string }) {
-  return (
-    <div className="detail-row">
-      <dt>{label}</dt>
-      <dd>
-        {hash ? (
-          <code title={hash}>{shortHash(hash)}</code>
-        ) : (
-          <span className="muted">not set</span>
-        )}
-      </dd>
-    </div>
-  );
-}
-
 function deadlineRows(job: Job) {
-  const rows: { label: string; value: string }[] = [
-    { label: "Bid deadline", value: `height ${job.bidDeadlineHeight}` },
+  const rows: { label: string; height: number }[] = [
+    { label: "Bid deadline", height: job.bidDeadlineHeight },
   ];
   if (job.deliveryDeadline > 0) {
-    rows.push({ label: "Delivery deadline", value: `height ${job.deliveryDeadline}` });
+    rows.push({ label: "Delivery deadline", height: job.deliveryDeadline });
   }
   if (job.submittedHeight > 0) {
-    rows.push({ label: "Submitted", value: `height ${job.submittedHeight}` });
-    rows.push({ label: "Review deadline", value: `height ${job.reviewDeadline}` });
+    rows.push({ label: "Submitted", height: job.submittedHeight });
+    rows.push({ label: "Review deadline", height: job.reviewDeadline });
   }
   if (job.disputeDeadline > 0) {
-    rows.push({ label: "Dispute deadline", value: `height ${job.disputeDeadline}` });
+    rows.push({ label: "Dispute deadline", height: job.disputeDeadline });
+  }
+  return rows;
+}
+
+// timelineRows reconstructs the job's history from stored state. Accept and
+// dispute heights are derived from their deadlines and windows.
+function timelineRows(job: Job) {
+  const rows: { label: string; height: number }[] = [
+    { label: "Posted", height: job.createdHeight },
+  ];
+  if (job.acceptedBidID > 0) {
+    rows.push({
+      label: "Bid accepted",
+      height: job.deliveryDeadline - job.deliveryWindowBlocks,
+    });
+  }
+  if (job.submittedHeight > 0) {
+    rows.push({ label: "Work submitted", height: job.submittedHeight });
+  }
+  if (job.disputeDeadline > 0) {
+    rows.push({
+      label: "Dispute opened",
+      height: job.disputeDeadline - job.reviewWindowBlocks,
+    });
   }
   return rows;
 }
@@ -68,6 +75,7 @@ export function JobPage() {
   const bids = bidPoll.data?.bids ?? [];
   const acceptedBid = bids.find((bid) => bid.id === job?.acceptedBidID) ?? null;
   const { address } = useWallet();
+  const clock = useChainClock();
   const acceptTx = useTx();
   const refreshAll = () => {
     void jobPoll.refresh();
@@ -111,6 +119,7 @@ export function JobPage() {
           <div className="job-hero-top">
             <StatusBadge state={job.state} />
             <span className="job-id">Job #{job.id}</span>
+            <CopyButton value={window.location.href} label="Copy link" />
           </div>
           <h1>{job.title}</h1>
           <div className="skill-row">
@@ -135,6 +144,13 @@ export function JobPage() {
 
       <div className="job-layout">
         <div className="job-main">
+          <OffchainText
+            title="Job brief"
+            hash={job.descriptionHash}
+            description="The on-chain fingerprint commits to an off-chain brief."
+            publishHint="Paste the exact brief the client used. It is checked against the fingerprint before it is pinned, so a wrong draft cannot overwrite anything."
+          />
+
           <section className="panel">
             <h2>Job details</h2>
             <dl className="detail-grid">
@@ -154,17 +170,59 @@ export function JobPage() {
                   </Link>
                 </dd>
               </div>
-              {deadlineRows(job).map((row) => (
-                <div className="detail-row" key={row.label}>
-                  <dt>{row.label}</dt>
-                  <dd>{row.value}</dd>
-                </div>
-              ))}
-              <HashRow label="Description hash" hash={job.descriptionHash} />
-              <HashRow label="Deliverable hash" hash={job.deliverableHash} />
-              <HashRow label="Dispute reason hash" hash={job.disputeReasonHash} />
+              {deadlineRows(job).map((row) => {
+                const eta = heightEta(row.height, clock);
+                return (
+                  <div className="detail-row" key={row.label}>
+                    <dt>{row.label}</dt>
+                    <dd>
+                      height {row.height}
+                      {eta ? <span className="muted small"> ({eta})</span> : null}
+                    </dd>
+                  </div>
+                );
+              })}
             </dl>
+            <div className="timeline">
+              <h3>Timeline</h3>
+              {timelineRows(job).map((row) => {
+                const eta = heightEta(row.height, clock);
+                return (
+                  <div className="timeline-row" key={row.label}>
+                    <span className="timeline-dot" aria-hidden="true" />
+                    <span>{row.label}</span>
+                    <span className="muted small">
+                      height {row.height}
+                      {eta ? ` (${eta})` : ""}
+                    </span>
+                  </div>
+                );
+              })}
+              <div className="timeline-row">
+                <span className="timeline-dot" aria-hidden="true" />
+                <span>Now</span>
+                <span className="muted small">{job.state === "completed" ? "Settled" : "In progress"}</span>
+              </div>
+            </div>
           </section>
+
+          {job.deliverableHash ? (
+            <OffchainText
+              title="Delivered work"
+              hash={job.deliverableHash}
+              description="The freelancer's submission, committed by hash."
+              publishHint="Paste the exact deliverable text the freelancer submitted."
+            />
+          ) : null}
+
+          {job.disputeReasonHash ? (
+            <OffchainText
+              title="Dispute reason"
+              hash={job.disputeReasonHash}
+              description="The reason recorded when the dispute was raised."
+              publishHint="Paste the exact dispute reason text."
+            />
+          ) : null}
 
           <section className="panel">
             <div className="panel-heading">
@@ -206,6 +264,7 @@ export function JobPage() {
                       <span>{formatGnot(bid.amount)}</span>
                       <span>bond {formatGnot(bid.bond)}</span>
                     </div>
+                    {bid.planHash ? <BidPlan hash={bid.planHash} /> : null}
                     {job.state === "open" &&
                     bid.state === "active" &&
                     address === job.client ? (

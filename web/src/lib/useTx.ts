@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import type { TransactionResult } from "../types";
+import { friendlyError } from "./errors";
 
 export type TxStatus = "idle" | "pending" | "success" | "error";
 
@@ -28,7 +29,9 @@ export function useTx() {
       } catch (error) {
         setState({
           status: "error",
-          message: error instanceof Error ? error.message : "Transaction failed",
+          message: friendlyError(
+            error instanceof Error ? error.message : "Transaction failed",
+          ),
         });
         return null;
       }

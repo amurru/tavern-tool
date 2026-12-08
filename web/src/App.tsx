@@ -2,6 +2,7 @@ import { Link, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { BoardPage } from "./pages/BoardPage";
 import { DashboardPage } from "./pages/DashboardPage";
+import { FreelancersPage } from "./pages/FreelancersPage";
 import { JobPage } from "./pages/JobPage";
 import { PostJobPage } from "./pages/PostJobPage";
 import { ProfilePage } from "./pages/ProfilePage";
@@ -25,6 +26,7 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<BoardPage />} />
+        <Route path="freelancers" element={<FreelancersPage />} />
         <Route path="post" element={<PostJobPage />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="job/:id" element={<JobPage />} />

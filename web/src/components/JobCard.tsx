@@ -1,10 +1,16 @@
 import { Link } from "react-router-dom";
+import { heightEta } from "../lib/clock";
 import { formatGnot, shortAddress, splitSkills } from "../lib/format";
+import { useChainClock } from "../lib/useChainClock";
 import type { Job } from "../types";
 import { StatusBadge } from "./StatusBadge";
 
 export function JobCard({ job }: { job: Job }) {
   const skills = splitSkills(job.skills);
+  const clock = useChainClock();
+  const deadlineHeight =
+    job.state === "open" ? job.bidDeadlineHeight : job.deliveryDeadline;
+  const eta = heightEta(deadlineHeight, clock);
   return (
     <article className="job-card">
       <div className="job-card-head">
@@ -33,11 +39,14 @@ export function JobCard({ job }: { job: Job }) {
         <div>
           <dt>{job.state === "open" ? "Bids close" : "Delivery"}</dt>
           <dd>
-            {job.state === "open"
-              ? `height ${job.bidDeadlineHeight}`
-              : job.deliveryDeadline > 0
-                ? `height ${job.deliveryDeadline}`
-                : "not set"}
+            {deadlineHeight > 0 ? (
+              <>
+                height {deadlineHeight}
+                {eta ? <span className="muted small"> ({eta})</span> : null}
+              </>
+            ) : (
+              "not set"
+            )}
           </dd>
         </div>
         <div>

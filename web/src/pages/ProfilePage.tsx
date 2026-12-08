@@ -1,17 +1,30 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Pagination } from "../components/Pagination";
+import { ProfileEditor } from "../components/ProfileEditor";
 import { fetchJob, fetchProfile } from "../lib/gno";
 import {
   formatGnot,
   isAddress,
   outcomeLabel,
   shortAddress,
+  splitSkills,
 } from "../lib/format";
 import { usePolling } from "../lib/usePolling";
-import type { ProfilePage as ProfileData } from "../types";
+import type { ProfilePage as ProfileData, UserProfile } from "../types";
+import { useWallet } from "../WalletContext";
 
 const PAGE_SIZE = 10;
+
+const EMPTY_USER_PROFILE: UserProfile = {
+  address: "",
+  name: "",
+  bio: "",
+  skills: "",
+  rate: 0,
+  available: false,
+  updatedHeight: 0,
+};
 
 interface ProfileBundle {
   profile: ProfileData;
@@ -20,8 +33,10 @@ interface ProfileBundle {
 
 export function ProfilePage() {
   const { address = "" } = useParams();
+  const { address: walletAddress } = useWallet();
   const valid = isAddress(address);
   const [offset, setOffset] = useState(0);
+  const [editing, setEditing] = useState(false);
 
   const { data, error, loading, refresh } = usePolling<ProfileBundle>(
     async () => {
@@ -64,25 +79,80 @@ export function ProfilePage() {
   }
 
   const profile = data?.profile;
+  const declared = profile?.profile ?? EMPTY_USER_PROFILE;
   const records = profile?.records ?? [];
-  const received = records
-    .filter((record) => record.role === "freelancer")
-    .reduce((sum, record) => sum + record.amount, 0);
-  const released = records
-    .filter((record) => record.role === "client")
-    .reduce((sum, record) => sum + record.amount, 0);
+  const received = profile?.stats.freelancerEarned ?? 0;
+  const released = profile?.stats.clientPaid ?? 0;
+  const disputes = profile?.stats.disputes ?? 0;
+  const isOwnProfile = Boolean(walletAddress) && walletAddress === address;
+  const declaredSkills = splitSkills(declared.skills);
 
   return (
     <div className="page">
       <section className="profile-head">
         <div>
           <p className="eyebrow">Public profile</p>
-          <h1>{shortAddress(address)}</h1>
+          <h1>{declared.name || shortAddress(address)}</h1>
           <p className="address-block">{address}</p>
         </div>
-        <button className="button button-quiet" type="button" onClick={() => void refresh()}>
-          Refresh
-        </button>
+        <div className="toolbar">
+          {isOwnProfile ? (
+            <button
+              className="button button-primary"
+              type="button"
+              onClick={() => setEditing((value) => !value)}
+            >
+              {editing ? "Stop editing" : "Edit profile"}
+            </button>
+          ) : null}
+          <button className="button button-quiet" type="button" onClick={() => void refresh()}>
+            Refresh
+          </button>
+        </div>
+      </section>
+
+      {editing && isOwnProfile ? (
+        <ProfileEditor
+          profile={declared}
+          onSaved={() => {
+            setEditing(false);
+            void refresh();
+          }}
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
+
+      <section className="panel panel-compact">
+        <div className="panel-heading">
+          <div>
+            <h2>{declared.name || "No profile published"}</h2>
+            <p>{declared.bio || "This address has not set a bio yet."}</p>
+          </div>
+          {declared.available ? (
+            <span className="pill-available">Available for work</span>
+          ) : null}
+        </div>
+        <div className="skill-row">
+          {declaredSkills.length ? (
+            declaredSkills.map((skill) => (
+              <span className="skill" key={skill}>
+                {skill}
+              </span>
+            ))
+          ) : (
+            <span className="skill skill-empty">No skills listed</span>
+          )}
+        </div>
+        <div className="brief-meta">
+          <span className="muted small">
+            {declared.rate > 0 ? `Asks ${formatGnot(declared.rate)}` : "Rate not set"}
+          </span>
+          <span className="muted small">
+            {declared.updatedHeight > 0
+              ? `Profile updated at height ${declared.updatedHeight}`
+              : "Profile never updated"}
+          </span>
+        </div>
       </section>
 
       <section className="stat-grid">
@@ -97,6 +167,10 @@ export function ProfilePage() {
         <div className="stat">
           <span>Paid to freelancers</span>
           <strong>{formatGnot(released)}</strong>
+        </div>
+        <div className="stat">
+          <span>Disputes</span>
+          <strong>{disputes}</strong>
         </div>
       </section>
 

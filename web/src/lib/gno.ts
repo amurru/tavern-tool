@@ -1,5 +1,13 @@
 import { config } from "../config";
-import type { BidsPage, Job, JobsPage, ProfilePage } from "../types";
+import type {
+  BidsByAddressPage,
+  BidsPage,
+  Job,
+  JobsPage,
+  MarketStats,
+  ProfilePage,
+  ProfilesPage,
+} from "../types";
 
 interface JsonRpcResponse {
   jsonrpc?: string;
@@ -126,5 +134,31 @@ export async function fetchProfile(
   }
   return queryEval<ProfilePage>(
     `${config.realmPath}.ProfileJSON(address("${address}"), ${offset}, ${limit})`,
+  );
+}
+
+export async function fetchStats(): Promise<MarketStats> {
+  return queryEval<MarketStats>(`${config.realmPath}.StatsJSON()`);
+}
+
+export async function fetchFreelancers(
+  offset = 0,
+  limit = 100,
+): Promise<ProfilesPage> {
+  return queryEval<ProfilesPage>(
+    `${config.realmPath}.FreelancersJSON(${offset}, ${limit})`,
+  );
+}
+
+export async function fetchBidsByAddress(
+  address: string,
+  offset = 0,
+  limit = 100,
+): Promise<BidsByAddressPage> {
+  if (!/^g1[a-z0-9]{30,60}$/.test(address)) {
+    throw new Error("Invalid address");
+  }
+  return queryEval<BidsByAddressPage>(
+    `${config.realmPath}.BidsByAddressJSON(address("${address}"), ${offset}, ${limit})`,
   );
 }

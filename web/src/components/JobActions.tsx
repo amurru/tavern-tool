@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { callRealm } from "../lib/adena";
+import { heightEta } from "../lib/clock";
 import { bondFor, formatGnot, isHex64, parseGnot } from "../lib/format";
+import { useChainClock } from "../lib/useChainClock";
+import { useHashedField } from "../lib/useHashedField";
 import { useTx } from "../lib/useTx";
 import type { Bid, Job } from "../types";
 import { useWallet } from "../WalletContext";
+import { HashField } from "./HashField";
 import { TxStatus } from "./TxStatus";
 
 interface JobActionsProps {
@@ -25,9 +29,10 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
     : undefined;
 
   const [amount, setAmount] = useState("");
-  const [planHash, setPlanHash] = useState("");
-  const [deliverableHash, setDeliverableHash] = useState("");
-  const [reasonHash, setReasonHash] = useState("");
+  const clock = useChainClock();
+  const planField = useHashedField();
+  const deliverableField = useHashedField();
+  const reasonField = useHashedField();
   const [bps, setBps] = useState("5000");
   const [bondToClient, setBondToClient] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -48,52 +53,76 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
     }
   }
 
+  async function pinOrReport(field: ReturnType<typeof useHashedField>): Promise<boolean> {
+    try {
+      await field.publish();
+      return true;
+    } catch (caught) {
+      setFormError(
+        caught instanceof Error ? caught.message : "Could not publish the text.",
+      );
+      return false;
+    }
+  }
+
   async function submitBid() {
     const parsed = parseGnot(amount);
     if (parsed === null) {
       setFormError("Enter a positive bid amount in GNOT.");
       return;
     }
-    if (!isHex64(planHash)) {
-      setFormError("Plan hash must be 64 lowercase hex characters.");
+    if (!isHex64(planField.value)) {
+      setFormError("Write your plan or enter a 64-character hex hash.");
       return;
     }
     const bond = bondFor(parsed);
+    if (!(await pinOrReport(planField))) {
+      return;
+    }
     await act(
       "SubmitBid",
-      [job.id, parsed, planHash.trim()],
+      [job.id, parsed, planField.value],
       bond,
       () => {
         setAmount("");
-        setPlanHash("");
+        planField.reset();
       },
     );
   }
 
   async function submitWork() {
-    if (!isHex64(deliverableHash)) {
-      setFormError("Deliverable hash must be 64 lowercase hex characters.");
+    if (!isHex64(deliverableField.value)) {
+      setFormError("Describe the deliverable or enter a 64-character hex hash.");
       return;
     }
-    await act("SubmitWork", [job.id, deliverableHash.trim()], 0, () =>
-      setDeliverableHash(""),
+    if (!(await pinOrReport(deliverableField))) {
+      return;
+    }
+    await act("SubmitWork", [job.id, deliverableField.value], 0, () =>
+      deliverableField.reset(),
     );
   }
 
   async function rejectWork() {
-    if (!isHex64(reasonHash)) {
-      setFormError("Reason hash must be 64 lowercase hex characters.");
+    if (!isHex64(reasonField.value)) {
+      setFormError("Explain the rejection or enter a 64-character hex hash.");
       return;
     }
-    await act("RejectWork", [job.id, reasonHash.trim()], 0, () => setReasonHash(""));
+    if (!(await pinOrReport(reasonField))) {
+      return;
+    }
+    await act("RejectWork", [job.id, reasonField.value], 0, () => reasonField.reset());
   }
 
   async function raiseDispute() {
-    if (!isHex64(reasonHash)) {
-      setFormError("Reason hash must be 64 lowercase hex characters.");
+    if (!isHex64(reasonField.value)) {
+      setFormError("Explain the dispute or enter a 64-character hex hash.");
       return;
     }
-    await act("RaiseDispute", [job.id, reasonHash.trim()], 0, () => setReasonHash(""));
+    if (!(await pinOrReport(reasonField))) {
+      return;
+    }
+    await act("RaiseDispute", [job.id, reasonField.value], 0, () => reasonField.reset());
   }
 
   async function resolveDispute() {
@@ -158,6 +187,29 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
         </div>
       </div>
 
+      {(() => {
+        const height =
+          job.state === "open"
+            ? job.bidDeadlineHeight
+            : job.state === "assigned"
+              ? job.deliveryDeadline
+              : job.state === "submitted"
+                ? job.reviewDeadline
+                : job.state === "disputed"
+                  ? job.disputeDeadline
+                  : 0;
+        if (height <= 0) {
+          return null;
+        }
+        const eta = heightEta(height, clock);
+        return (
+          <p className="muted small">
+            Current deadline: height {height}
+            {eta ? ` (${eta})` : ""}
+          </p>
+        );
+      })()}
+
       {formError ? (
         <div className="notice notice-error" role="alert">
           {formError}
@@ -189,14 +241,11 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
                     placeholder="18"
                   />
                 </label>
-                <label className="field">
-                  <span>Plan hash (64 hex)</span>
-                  <input
-                    value={planHash}
-                    onChange={(event) => setPlanHash(event.target.value)}
-                    placeholder="Commit to your plan"
-                  />
-                </label>
+                <HashField
+                  label="Plan"
+                  field={planField}
+                  textPlaceholder="What you will build, how, and in what order"
+                />
               </div>
               {amount && parseGnot(amount) !== null ? (
                 <p className="muted">
@@ -255,17 +304,16 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
             >
               <h4>Submit the deliverable</h4>
               <p className="muted">
-                Use a repository commit hash, file hash or any 64-character
-                lowercase hex digest.
+                Describe what you delivered, or paste a repository commit or file
+                hash. The text is pinned to IPFS; only its fingerprint goes on
+                chain.
               </p>
-              <label className="field">
-                <span>Deliverable hash</span>
-                <input
-                  value={deliverableHash}
-                  onChange={(event) => setDeliverableHash(event.target.value)}
-                  placeholder="dddd...64 characters"
-                />
-              </label>
+              <HashField
+                label="Deliverable"
+                field={deliverableField}
+                rows={4}
+                textPlaceholder="What was delivered, where to find it, and how to verify it"
+              />
               <button className="button button-primary" type="submit" disabled={tx.state.status === "pending"}>
                 Submit work
               </button>
@@ -302,14 +350,11 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
                 The named arbiter decides the escrow split before the dispute
                 deadline.
               </p>
-              <label className="field">
-                <span>Reason hash (64 hex)</span>
-                <input
-                  value={reasonHash}
-                  onChange={(event) => setReasonHash(event.target.value)}
-                  placeholder="eeee...64 characters"
-                />
-              </label>
+              <HashField
+                label="Reason"
+                field={reasonField}
+                textPlaceholder="What went wrong and what outcome you expect"
+              />
               <button className="button button-quiet" type="submit" disabled={tx.state.status === "pending"}>
                 Raise dispute
               </button>
@@ -344,14 +389,11 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
                 }}
               >
                 <h4>Reject the submission</h4>
-                <label className="field">
-                  <span>Reason hash (64 hex)</span>
-                  <input
-                    value={reasonHash}
-                    onChange={(event) => setReasonHash(event.target.value)}
-                    placeholder="eeee...64 characters"
-                  />
-                </label>
+                <HashField
+                  label="Reason"
+                  field={reasonField}
+                  textPlaceholder="Why the work does not meet the brief"
+                />
                 <button className="button button-danger" type="submit" disabled={tx.state.status === "pending"}>
                   Reject and dispute
                 </button>
@@ -385,14 +427,11 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
               }}
             >
               <h4>Raise a dispute</h4>
-              <label className="field">
-                <span>Reason hash (64 hex)</span>
-                <input
-                  value={reasonHash}
-                  onChange={(event) => setReasonHash(event.target.value)}
-                  placeholder="eeee...64 characters"
-                />
-              </label>
+              <HashField
+                label="Reason"
+                field={reasonField}
+                textPlaceholder="What went wrong and what outcome you expect"
+              />
               <button className="button button-quiet" type="submit" disabled={tx.state.status === "pending"}>
                 Raise dispute
               </button>

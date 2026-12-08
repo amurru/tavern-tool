@@ -10,6 +10,7 @@ export const config = {
   realmPath: env.VITE_REALM_PATH || "gno.land/r/benchowner/bench",
   gnowebUrl: trimSlash(env.VITE_GNOWEB_URL || "https://onyx.testnets.gno.land"),
   gnoscanUrl: trimSlash(env.VITE_GNOSCAN_URL || "https://gnoscan.io"),
+  briefStoreUrl: trimSlash(env.VITE_BRIEF_STORE_URL || ""),
 };
 
 export const gnowebRealmUrl =

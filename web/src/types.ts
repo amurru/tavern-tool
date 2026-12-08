@@ -79,12 +79,58 @@ export interface BidsPage {
   total: number;
 }
 
-export interface ProfilePage {
+export interface BidsByAddressPage {
   address: string;
-  records: WorkRecord[];
+  bids: Bid[];
   offset: number;
   limit: number;
   total: number;
+}
+
+export interface ProfileStats {
+  clientJobs: number;
+  clientPaid: number;
+  freelancerJobs: number;
+  freelancerEarned: number;
+  freelancerLate: number;
+  disputes: number;
+}
+
+export interface UserProfile {
+  address: string;
+  name: string;
+  bio: string;
+  skills: string;
+  rate: number;
+  available: boolean;
+  updatedHeight: number;
+}
+
+export interface ProfilesPage {
+  profiles: UserProfile[];
+  offset: number;
+  limit: number;
+  total: number;
+}
+
+export interface ProfilePage {
+  address: string;
+  profile: UserProfile;
+  records: WorkRecord[];
+  stats: ProfileStats;
+  offset: number;
+  limit: number;
+  total: number;
+}
+
+export interface MarketStats {
+  jobsPosted: number;
+  jobsCompleted: number;
+  jobsDisputed: number;
+  jobsAbandoned: number;
+  jobsCancelled: number;
+  totalPaid: number;
+  totalBondForfeited: number;
 }
 
 export interface TransactionResult {

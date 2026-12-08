@@ -6,8 +6,8 @@ client accepts one bid, the freelancer submits a deliverable hash, and approval
 releases escrow, returns the bond, and writes a portable on-chain work record.
 Timeouts and a named arbiter handle non-delivery and disputes.
 
-Status: realm and frontend implemented and tested locally. No live deployment
-yet.
+Status: realm, frontend and brief store implemented and tested locally. No live
+deployment yet.
 
 ## Why
 
@@ -22,7 +22,9 @@ the work record on Gno.land:
 
 ## How it works
 
-1. A client posts a job and sends the full budget to the realm as escrow.
+1. A client writes a brief. The frontend pins it to IPFS and computes its
+   SHA-256; the job transaction carries only that fingerprint and the full
+   budget as escrow.
 2. A freelancer bids a price and attaches a bond of 10 percent, with a 1 GNOT
    minimum.
 3. The client accepts one bid. Losing bonds are refunded immediately. The
@@ -36,6 +38,19 @@ the work record on Gno.land:
 
 Every amount is integer ugnot. Every deadline is a block height.
 
+## Off-chain briefs
+
+The realm stores a 64-character SHA-256, not the brief text. The frontend pins
+the brief as a single raw IPFS block, so the on-chain hash is also a CIDv1
+address. The job page fetches the text, re-hashes it, and renders it only on an
+exact match. A brief that has not been published shows a publish form instead of
+a dead hash, and anyone holding the original text can restore it.
+
+`brief-store/` is a small Cloudflare Worker that verifies and pins briefs. It
+needs a Kubo RPC endpoint. See `brief-store/README.md`. Set
+`VITE_BRIEF_STORE_URL` in the web build to its URL. Without it, the post form
+falls back to an "I already have a fingerprint" input.
+
 ## Live links
 
 Not deployed yet. After the Onyx deploy, this section will carry:
@@ -47,10 +62,11 @@ Not deployed yet. After the Onyx deploy, this section will carry:
 ## Repository layout
 
 ```
-realm/      Gno realm, tests and local gnodev walkthrough
-web/        TypeScript, Vite and React frontend
-docs/       product, architecture and hackathon documentation
-.gno/       local toolchain binaries, gitignored
+realm/       Gno realm, tests and local gnodev walkthrough
+web/         TypeScript, Vite and React frontend
+brief-store/ Content-addressed IPFS brief pinning proxy
+docs/        product, architecture and hackathon documentation
+.gno/        local toolchain binaries, gitignored
 ```
 
 ## Realm development
@@ -96,7 +112,12 @@ VITE_CHAIN_ID=dev
 VITE_REALM_PATH=gno.land/r/benchowner/bench
 VITE_GNOWEB_URL=http://127.0.0.1:8888
 VITE_GNOSCAN_URL=https://gnoscan.io
+VITE_BRIEF_STORE_URL=http://127.0.0.1:8787
 ```
+
+The last variable points at the local brief store. Start it as described in
+[brief-store/README.md](brief-store/README.md); without it the post form falls
+back to an existing-fingerprint input.
 
 For Onyx, use the values in `web/.env.example`:
 
@@ -107,12 +128,14 @@ For Onyx, use the values in `web/.env.example`:
 | `VITE_REALM_PATH` | Published realm package path |
 | `VITE_GNOWEB_URL` | gnoweb origin for realm links |
 | `VITE_GNOSCAN_URL` | Transaction explorer origin |
+| `VITE_BRIEF_STORE_URL` | Off-chain IPFS brief pinning proxy |
 
 Pages:
 
 - `/` - job board with status and skill filters
-- `/job/:id` - job detail, bids and role-aware actions
-- `/post` - post a job with escrow
+- `/freelancers` - on-chain freelancer profiles with search and availability
+- `/job/:id` - job detail, verified brief, bids and role-aware actions
+- `/post` - post a job with brief pinning and exact escrow
 - `/dashboard` - posted jobs and personal work records
 - `/u/:address` - public profile and work history
 
@@ -139,6 +162,21 @@ Update `realm/gnomod.toml` and the `realmPkgPath` constant in
 `realm/render.gno` together when the deploy path changes. gnoweb links are built
 from that constant.
 
+Brief store:
+
+```bash
+cd brief-store
+npm install
+npx wrangler secret put IPFS_API_URL      # Kubo RPC endpoint, for example https://ipfs.example.com:5001
+npx wrangler secret put IPFS_API_TOKEN    # optional bearer token
+npx wrangler deploy
+```
+
+`wrangler.toml` also configures `IPFS_GATEWAY_URL` and `MAX_BRIEF_BYTES`.
+Keep `MAX_BRIEF_BYTES` below 256 KiB so the brief stays a single raw IPFS block
+and the on-chain hash remains a valid CID. See `brief-store/README.md` for the
+API and the local Kubo setup.
+
 Frontend:
 
 ```bash
@@ -147,8 +185,9 @@ npm run build
 ```
 
 Deploy `web/dist` to Cloudflare Pages or GitHub Pages. The app uses a hash
-router, so it works on static hosts without a server rewrite. Set the five
-`VITE_*` variables in the host build settings.
+router, so it works on static hosts without a server rewrite. Set the `VITE_*`
+variables in the host build settings, including `VITE_BRIEF_STORE_URL` pointing
+at the deployed worker.
 
 ## Security
 
@@ -158,6 +197,10 @@ payment guards, no exported pointers to mutable state, no caller-supplied
 callbacks, and checks-effects-interactions. The caller is always derived from
 the realm context, never from an argument. Arbiter and accepted-freelancer
 conflicts are rejected.
+
+The brief store verifies SHA-256 on every write and read, and rejects a Kubo CID
+that is not the raw CID derived from that hash. A brief can only be served if its
+bytes hash to the on-chain value.
 
 ## Documentation
 

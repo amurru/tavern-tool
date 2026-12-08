@@ -254,9 +254,12 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
 - `JobJSON(id int) string`
 - `JobsJSON(offset, limit int) string` (newest first, descending job ID)
 - `BidsJSON(jobID, offset, limit int) string`
+- `BidsByAddressJSON(addr address, offset, limit int) string` (newest-first across jobs)
 - `ProfileJSON(addr address, offset, limit int) string` (work records where
   the address is client or freelancer, newest first)
 - `StatsJSON() string`
+- `FreelancersJSON(offset, limit int) string` (newest-first declared profiles)
+- `ProfileOfJSON(addr address) string` (one declared profile)
 - `Render(path string) string`
 
 View functions return bounded strings. Pagination is mandatory. The frontend reads these through ABCI JSON queries. gnoweb reads `Render`.
@@ -285,6 +288,35 @@ View functions return bounded strings. Pagination is mandatory. The frontend rea
 > - C11: an accepted bond is held only while its job is `Assigned`,
 >   `Submitted` or `Disputed`. It is returned or forfeited exactly once when
 >   the job reaches `Completed` or `Abandoned`.
+>
+> Amendment 2026-12-08 (pre-deploy, reversible): the realm stores lifetime
+> `Stats` and per-address `ProfileAgg` counters, maintained incrementally on
+> every transition. `StatsJSON` returns
+> `{jobsPosted, jobsCompleted, jobsDisputed, jobsAbandoned, jobsCancelled,
+> totalPaid, totalBondForfeited}`. `ProfileJSON` gains a `stats` object
+> `{clientJobs, clientPaid, freelancerJobs, freelancerEarned, freelancerLate,
+> disputes}` and paginates through a per-address work-record index instead of
+> scanning every job, which closes F10 in `docs/REALM-ARCH.md`. The counters
+> are derived state: `totalPaid` must always equal the sum of work-record
+> amounts, and the aggregates are asserted against the records in
+> `realm/stats_test.gno`.
+>
+> Amendment 2026-12-08 (pre-deploy, reversible): `UserProfile` is added to
+> stored state with a caller-only setter
+> `SetProfile(cur realm, name, bio, skills string, rateUgnot int64, available bool)`.
+> Bounds: name 1..32 bytes, bio <= 512, skills <= 256, rate 0..MaxBudget. The
+> address is always `cur.Previous().Address()`, never an argument. Views:
+> `ProfileOfJSON(addr)` and `FreelancersJSON(offset, limit)`; `ProfileJSON` also
+> embeds the declared profile. Each address appears once in the directory no
+> matter how often it updates.
+>
+> Amendment 2026-12-08 (pre-deploy, reversible) - F2, F3 and F9 decisions:
+> `SubmitBid` rejects a job that already has `MaxBidsPerJob` (50) recorded
+> bids, which bounds storage and the losing-bond refund loop in `AcceptBid`.
+> `AcceptBid` stays legal after `BidDeadlineHeight`: the deadline gates new
+> bids, not the client's selection. Late `SubmitWork` stays legal as
+> specified; lateness is recorded on the work record, and the client keeps the
+> abandonment path until a submission lands.
 
 ## 8. Accounting invariants
 
@@ -377,11 +409,15 @@ UX requirements:
 - Pending, success and error states for every transaction.
 - Links to the transaction on GnoScan and to the realm on gnoweb.
 - No wallet required to browse jobs or profiles.
+- Job briefs are pinned to IPFS and verified against the on-chain hash. The UI
+  must not ask for a raw hex hash by default; hashing happens in the browser, and
+  a missing brief offers a publish form instead of a dead digest.
 
 Hosting:
 
 - Cloudflare Pages or GitHub Pages.
-- Environment variables: `VITE_RPC_URL`, `VITE_CHAIN_ID`, `VITE_REALM_PATH`.
+- Environment variables: `VITE_RPC_URL`, `VITE_CHAIN_ID`, `VITE_REALM_PATH`,
+  `VITE_BRIEF_STORE_URL`.
 - The README must list the frontend URL, the gnoweb realm URL and a sample transaction.
 
 ## 12. gnoweb pages

@@ -220,11 +220,14 @@ scope. This slice cannot introduce a cross-module conflict.
 - F2: AcceptBid refund-loop gas ceiling. Keep the documented bound; before
   the production-hardening pass, decide between a max-bids-per-job
   constant or a pull-payment refund pattern. Do not redesign now.
+  Resolved 2026-12-08: `MaxBidsPerJob = 50` is enforced in `SubmitBid`.
 - F3: Accept-after-bid-deadline is unspecified in both BENCH.md and the
   blueprint: nothing forbids `AcceptBid` after `BidDeadlineHeight` passes.
   This is consistent between the two docs (no conflict) but it is a live
   product question the delivery/disputes blueprint will inherit. Answer it
   before that slice, not silently in code.
+  Decided 2026-12-08: acceptance after the deadline is allowed by design. The
+  deadline gates new bids only. `TestBidLimitAndLateAccept` documents it.
 - F4: `gnodev` identity count. SESSION-START says "two-key"; the losing
   refund scenario needs three identities (client, bidder A, bidder B). The
   blueprint already flags this. Recommend treating three keys as the real
@@ -255,15 +258,23 @@ scope. This slice cannot introduce a cross-module conflict.
   weakens the deadline. Production-hardening options: reject late work, cap
   the late window, or allow abandonment after a late submission. Not changed
   in this slice.
+  Decided 2026-12-08: keep late submission allowed, as the spec says. Lateness
+  is recorded and visible on the work record, and the client can still claim
+  abandonment until the submission lands.
 - F10: `ProfileJSON` computes `total` by scanning every job, so its cost grows
   with the total job count, not with the caller's records. This is acceptable
   for the hackathon and for current page sizes, but a per-address work-record
   index would be the scalable design.
+  Resolved 2026-12-08: `ProfileJSON` now reads a per-address work-record index
+  (`workIDsByAddress`) and returns lifetime aggregates from `ProfileAgg`, so
+  its cost is proportional to the caller's own records. `StatsJSON` is also
+  implemented from incremental counters instead of a job scan.
 
 Status after RB-011 (2026-12-02): F1 applied in `docs/BENCH.md`; F4 resolved
 with a three-key flow; F6 implemented as newest-first `JobsJSON`; F7 resolved
 by the verified API list in `docs/REALM-BLUEPRINT.md`; F8 resolved by C8.
-F2, F3, F9 and F10 remain open as production-hardening follow-ups. Delivery,
+F2, F3 and F9 are resolved or decided as of 2026-12-08 (see their entries).
+Delivery,
 timeout and dispute settlement are implemented and covered by tests and the
 local flow.
 

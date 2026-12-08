@@ -316,7 +316,8 @@ View functions return bounded strings. Pagination is mandatory. The frontend rea
 > `AcceptBid` stays legal after `BidDeadlineHeight`: the deadline gates new
 > bids, not the client's selection. Late `SubmitWork` stays legal as
 > specified; lateness is recorded on the work record, and the client keeps the
-> abandonment path until a submission lands.
+> abandonment path until a submission lands. Stored user text (title, skills,
+> profile name, bio) must be valid UTF-8 so the JSON views always round-trip.
 
 ## 8. Accounting invariants
 

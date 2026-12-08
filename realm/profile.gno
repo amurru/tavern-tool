@@ -15,13 +15,13 @@ func SetProfile(cur realm, name, bio, skills string, rateUgnot int64, available 
 	}
 	ensureInit()
 
-	if len(name) == 0 || len(name) > MaxNameLen {
+	if len(name) == 0 || len(name) > MaxNameLen || !isValidUTF8(name) {
 		panic(ErrInvalidName)
 	}
-	if len(bio) > MaxBioLen {
+	if len(bio) > MaxBioLen || !isValidUTF8(bio) {
 		panic(ErrInvalidBio)
 	}
-	if len(skills) > MaxSkillsLen {
+	if len(skills) > MaxSkillsLen || !isValidUTF8(skills) {
 		panic(ErrInvalidSkills)
 	}
 	if rateUgnot < 0 || rateUgnot > MaxBudget {

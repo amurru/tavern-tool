@@ -22,10 +22,13 @@ func PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindow
 	if len(title) == 0 || len(title) > MaxTitleLen {
 		panic(ErrInvalidTitle)
 	}
+	if !isValidUTF8(title) {
+		panic(ErrInvalidTitle)
+	}
 	if !isLowerHex64(descriptionHash) {
 		panic(ErrInvalidHash)
 	}
-	if len(skills) > MaxSkillsLen {
+	if len(skills) > MaxSkillsLen || !isValidUTF8(skills) {
 		panic(ErrInvalidSkills)
 	}
 	if budget <= 0 || budget > MaxBudget {

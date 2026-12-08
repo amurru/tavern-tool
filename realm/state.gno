@@ -96,6 +96,55 @@ func recordDispute(job *Job) {
 	profileFor(acceptedBid(job).Freelancer).Disputes++
 }
 
+// isValidUTF8 reports whether s is well-formed UTF-8. Stored user text must be
+// valid so the JSON views always round-trip.
+func isValidUTF8(s string) bool {
+	i := 0
+	for i < len(s) {
+		c := s[i]
+		if c < 0x80 {
+			i++
+			continue
+		}
+		size := 0
+		minSecond := byte(0x80)
+		maxSecond := byte(0xbf)
+		switch {
+		case c >= 0xc2 && c <= 0xdf:
+			size = 2
+		case c == 0xe0:
+			size, minSecond = 3, 0xa0
+		case c == 0xed:
+			// Excludes UTF-16 surrogates.
+			size, maxSecond = 3, 0x9f
+		case c >= 0xe1 && c <= 0xef:
+			size = 3
+		case c == 0xf0:
+			size, minSecond = 4, 0x90
+		case c == 0xf4:
+			// Excludes code points above U+10FFFF.
+			size, maxSecond = 4, 0x8f
+		case c >= 0xf1 && c <= 0xf3:
+			size = 4
+		default:
+			return false
+		}
+		if i+size > len(s) {
+			return false
+		}
+		if s[i+1] < minSecond || s[i+1] > maxSecond {
+			return false
+		}
+		for j := 2; j < size; j++ {
+			if s[i+j] < 0x80 || s[i+j] > 0xbf {
+				return false
+			}
+		}
+		i += size
+	}
+	return true
+}
+
 // isLowerHex64 reports whether s is exactly 64 lowercase hexadecimal chars.
 func isLowerHex64(s string) bool {
 	if len(s) != 64 {

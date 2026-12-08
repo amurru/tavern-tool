@@ -8,7 +8,7 @@ import {
   sha256Hex,
   type FetchedBrief,
 } from "../lib/brief";
-import { shortHash, utf8Length } from "../lib/format";
+import { shortHash, utf8Length, safeHttpUrl } from "../lib/format";
 import { CopyButton } from "./CopyButton";
 
 type Status = "loading" | "ready" | "missing" | "error";
@@ -143,10 +143,10 @@ export function OffchainText({
             </span>
             <div className="brief-toolbar">
               <CopyButton value={hash} label="Copy fingerprint" />
-              {content.gatewayUrl ? (
+              {safeHttpUrl(content.gatewayUrl) ? (
                 <a
                   className="button button-quiet button-small"
-                  href={content.gatewayUrl}
+                  href={safeHttpUrl(content.gatewayUrl) ?? undefined}
                   target="_blank"
                   rel="noreferrer"
                 >

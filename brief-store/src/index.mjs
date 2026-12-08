@@ -4,11 +4,10 @@ import {
   fetchBriefBytes,
   gatewayUrlFor,
   isLowerHex64,
+  maxBriefBytes,
   pinBrief,
   sha256Hex,
 } from "./ipfs.mjs";
-
-const DEFAULT_MAX_BRIEF_BYTES = 64 * 1024;
 
 class PayloadTooLargeError extends Error {}
 
@@ -33,13 +32,6 @@ function json(env, body, status = 200, headers = {}) {
       ...headers,
     },
   });
-}
-
-function maxBriefBytes(env) {
-  const configured = Number(env?.MAX_BRIEF_BYTES);
-  return Number.isFinite(configured) && configured > 0
-    ? configured
-    : DEFAULT_MAX_BRIEF_BYTES;
 }
 
 async function readBodyCapped(request, maxBytes) {

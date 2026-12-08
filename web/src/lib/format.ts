@@ -56,6 +56,20 @@ export function shortHash(hash: string): string {
   return `${hash.slice(0, 10)}...${hash.slice(-6)}`;
 }
 
+// safeHttpUrl returns the value only when it is an absolute http(s) URL, so a
+// server-provided string can never become a script: or data: link.
+export function safeHttpUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol === "http:" || url.protocol === "https:") {
+      return url.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function isHex64(value: string): boolean {
   return /^[0-9a-f]{64}$/.test(value.trim());
 }

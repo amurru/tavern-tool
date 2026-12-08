@@ -425,6 +425,26 @@ test("builds a CARv1 with a dag-cbor header and one raw block", async () => {
   );
 });
 
+test("caps an oversized block served by the gateway", async () => {
+  const hash = await sha256Hex(encode(BRIEF));
+  const gateway = await listen(() => ({
+    headers: { "Content-Type": "text/plain" },
+    body: "x".repeat(4096),
+  }));
+  try {
+    const response = await worker.fetch(
+      new Request(`http://worker.test/brief/${hash}`),
+      { IPFS_GATEWAY_URL: gateway.url, MAX_BRIEF_BYTES: "32" },
+    );
+    assert.equal(response.status, 502);
+    const payload = await response.json();
+    assert.equal(payload.error, "brief_unavailable");
+    assert.match(payload.message, /brief limit/);
+  } finally {
+    await gateway.close();
+  }
+});
+
 test("serves from the optional KV cache and re-verifies it", async () => {
   const hash = await sha256Hex(encode(BRIEF));
   const kv = memoryKv();

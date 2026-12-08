@@ -9,6 +9,16 @@ const BASE32_ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
 const CIDV1_RAW_SHA256_PREFIX = [0x01, 0x55, 0x12, 0x20];
 const DEFAULT_GATEWAY = "https://ipfs.io";
 const DEFAULT_TIMEOUT_MS = 6_000;
+const DEFAULT_MAX_BRIEF_BYTES = 64 * 1024;
+
+// maxBriefBytes is the shared size cap for stored and fetched briefs. Keep it
+// below Kubo's 256 KiB chunk size so a brief stays a single raw block.
+export function maxBriefBytes(env = {}) {
+  const configured = Number(env?.MAX_BRIEF_BYTES);
+  return Number.isFinite(configured) && configured > 0
+    ? configured
+    : DEFAULT_MAX_BRIEF_BYTES;
+}
 
 export class BriefFetchError extends Error {
   constructor(message, { notFound = false } = {}) {
@@ -102,6 +112,56 @@ async function fetchWithTimeout(url, init = {}, ms = DEFAULT_TIMEOUT_MS) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// readResponseCapped streams a response body into memory but aborts as soon as
+// it exceeds maxBytes. A gateway can return an arbitrarily large block for a
+// requested CID, and it must not be buffered before the hash is checked.
+export async function readResponseCapped(response, maxBytes) {
+  const declared = Number(response.headers.get("content-length") || "0");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw new Error(`response is larger than the ${maxBytes}-byte brief limit`);
+  }
+  if (!response.body) {
+    return new Uint8Array(0);
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (!value) {
+        continue;
+      }
+      total += value.byteLength;
+      if (total > maxBytes) {
+        try {
+          await reader.cancel();
+        } catch {
+          // The stream may already be closed.
+        }
+        throw new Error(`response is larger than the ${maxBytes}-byte brief limit`);
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // Nothing to release after cancel.
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
 }
 
 function authHeaders(env) {
@@ -275,6 +335,7 @@ export async function pinBrief(bytes, hash, env = {}) {
 // caller re-hashes the bytes before serving them.
 export async function fetchBriefBytes(cid, env = {}) {
   const errors = [];
+  const cap = maxBriefBytes(env);
   const apiUrl = normalizeBaseUrl(env.IPFS_API_URL);
   if (apiUrl) {
     try {
@@ -284,7 +345,7 @@ export async function fetchBriefBytes(cid, env = {}) {
         timeoutMs(env),
       );
       if (response.ok) {
-        return new Uint8Array(await response.arrayBuffer());
+        return await readResponseCapped(response, cap);
       }
       errors.push(`node ${response.status}`);
     } catch (error) {
@@ -301,7 +362,7 @@ export async function fetchBriefBytes(cid, env = {}) {
       timeoutMs(env),
     );
     if (response.ok) {
-      return new Uint8Array(await response.arrayBuffer());
+      return await readResponseCapped(response, cap);
     }
     if (response.status === 404) {
       notFound = true;

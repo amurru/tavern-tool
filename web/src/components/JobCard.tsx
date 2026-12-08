@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { heightEta } from "../lib/clock";
 import { formatGnot, shortAddress, splitSkills } from "../lib/format";
+import { activeDeadline } from "../lib/job";
 import { useChainClock } from "../lib/useChainClock";
 import type { Job } from "../types";
 import { StatusBadge } from "./StatusBadge";
@@ -8,11 +9,13 @@ import { StatusBadge } from "./StatusBadge";
 export function JobCard({ job }: { job: Job }) {
   const skills = splitSkills(job.skills);
   const clock = useChainClock();
-  const deadlineHeight =
-    job.state === "open" ? job.bidDeadlineHeight : job.deliveryDeadline;
-  const eta = heightEta(deadlineHeight, clock);
+  const deadline = activeDeadline(job);
+  const eta = deadline ? heightEta(deadline.height, clock) : null;
   const biddingClosed =
-    job.state === "open" && clock !== null && clock.height >= deadlineHeight;
+    job.state === "open" &&
+    deadline !== null &&
+    clock !== null &&
+    clock.height >= deadline.height;
   return (
     <article className="job-card">
       <div className="job-card-head">
@@ -38,25 +41,21 @@ export function JobCard({ job }: { job: Job }) {
           <dt>Client</dt>
           <dd title={job.client}>{shortAddress(job.client)}</dd>
         </div>
-        <div>
-          <dt>
-            {job.state === "open"
-              ? biddingClosed
-                ? "Bidding closed"
-                : "Bids close"
-              : "Delivery"}
-          </dt>
-          <dd>
-            {deadlineHeight > 0 ? (
-              <>
-                height {deadlineHeight}
-                {eta ? <span className="muted small"> ({eta})</span> : null}
-              </>
-            ) : (
-              "not set"
-            )}
-          </dd>
-        </div>
+        {deadline ? (
+          <div>
+            <dt>{biddingClosed ? "Bidding closed" : deadline.label}</dt>
+            <dd>
+              {deadline.height > 0 ? (
+                <>
+                  height {deadline.height}
+                  {eta ? <span className="muted small"> ({eta})</span> : null}
+                </>
+              ) : (
+                "not set"
+              )}
+            </dd>
+          </div>
+        ) : null}
         <div>
           <dt>Escrow</dt>
           <dd>{formatGnot(job.escrow)}</dd>

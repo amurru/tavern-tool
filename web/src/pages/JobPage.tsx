@@ -10,28 +10,12 @@ import { callRealm } from "../lib/adena";
 import { heightEta } from "../lib/clock";
 import { fetchBids, fetchJob } from "../lib/gno";
 import { formatGnot, shortAddress, splitSkills } from "../lib/format";
+import { activeDeadline } from "../lib/job";
 import { useChainClock } from "../lib/useChainClock";
 import { usePolling } from "../lib/usePolling";
 import { useTx } from "../lib/useTx";
 import type { Job } from "../types";
 import { useWallet } from "../WalletContext";
-
-// activeDeadline returns the one deadline that matters for the current state.
-// Historical heights live in the timeline instead.
-function activeDeadline(job: Job): { label: string; height: number } | null {
-  switch (job.state) {
-    case "open":
-      return { label: "Bid deadline", height: job.bidDeadlineHeight };
-    case "assigned":
-      return { label: "Delivery deadline", height: job.deliveryDeadline };
-    case "submitted":
-      return { label: "Review deadline", height: job.reviewDeadline };
-    case "disputed":
-      return { label: "Dispute deadline", height: job.disputeDeadline };
-    default:
-      return null;
-  }
-}
 
 // timelineRows reconstructs the job's history from stored state. Accept and
 // dispute heights are derived from their deadlines and windows.

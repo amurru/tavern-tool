@@ -142,6 +142,12 @@ func Render(path string) string {
 			offset = parseUint(parts[2])
 		}
 		return renderProfile(addr, offset)
+	case "people":
+		offset := 0
+		if len(parts) > 1 {
+			offset = parseUint(parts[1])
+		}
+		return renderFreelancers(offset)
 	default:
 		return renderNotFound("Page")
 	}
@@ -170,12 +176,19 @@ func renderJobList(openOnly bool, offset int) string {
 
 	out := "# Bench\n\n"
 	out += "A Gno-native hiring bench. Clients escrow GNOT; freelancers bid with a commitment bond.\n\n"
+	if stats != nil {
+		out += "- Jobs posted: " + strconv.FormatInt(stats.JobsPosted, 10) + "\n"
+		out += "- Jobs settled: " + strconv.FormatInt(stats.JobsCompleted, 10) + "\n"
+		out += "- Paid to freelancers: " + formatGnot(stats.TotalPaid) + "\n"
+		out += "- Disputed: " + strconv.FormatInt(stats.JobsDisputed, 10) + "\n\n"
+	}
 	if openOnly {
 		out += "## Open jobs\n\n"
 	} else {
 		out += "## All jobs\n\n"
 	}
 	out += "[All jobs](" + viewLink("/jobs") + ") | [Open jobs](" + viewLink("/open") + ") | "
+	out += "[Freelancers](" + viewLink("/people") + ") | "
 	out += "[Post a job](" + helpLink("PostJob") + ")\n\n"
 
 	if total == 0 {
@@ -230,8 +243,8 @@ func renderJob(jobID, bidOffset int) string {
 
 	out := "# " + mdEscape(job.Title) + "\n\n"
 	out += "- Status: `" + jobStateName(job.State) + "`\n"
-	out += "- Client: `" + job.Client.String() + "`\n"
-	out += "- Arbiter: `" + job.Arbiter.String() + "`\n"
+	out += "- Client: [" + job.Client.String() + "](" + viewLink("/u/"+job.Client.String()) + ")\n"
+	out += "- Arbiter: [" + job.Arbiter.String() + "](" + viewLink("/u/"+job.Arbiter.String()) + ")\n"
 	out += "- Budget: " + formatGnot(job.Budget) + "\n"
 	out += "- Escrow held: " + formatGnot(job.Escrow) + "\n"
 	out += "- Skills: " + mdEscape(job.Skills) + "\n"
@@ -285,7 +298,7 @@ func renderJob(jobID, bidOffset int) string {
 
 func renderBid(bid *Bid, job *Job) string {
 	out := "### Bid #" + strconv.Itoa(bid.ID) + "\n\n"
-	out += "- Freelancer: `" + bid.Freelancer.String() + "`\n"
+	out += "- Freelancer: [" + bid.Freelancer.String() + "](" + viewLink("/u/"+bid.Freelancer.String()) + ")\n"
 	out += "- Amount: " + formatGnot(bid.Amount) + "\n"
 	out += "- Bond: " + formatGnot(bid.Bond) + "\n"
 	out += "- State: `" + bidStateName(bid.State) + "`\n"
@@ -323,50 +336,87 @@ func renderActions(job *Job) string {
 	}
 }
 
+// renderFreelancers lists declared profiles newest first.
+func renderFreelancers(offset int) string {
+	if offset < 0 {
+		offset = 0
+	}
+	total := len(profileAddresses)
+
+	out := "# Freelancers\n\n"
+	out += "Profiles published on chain. [Back to the job board](" + viewLink("/jobs") + ").\n\n"
+	if total == 0 {
+		out += "No profiles yet.\n\n"
+	} else {
+		shown := 0
+		for i := total - 1 - offset; i >= 0 && shown < boardPageSize; i-- {
+			addr := profileAddresses[i]
+			p := userProfiles[addr]
+			if p == nil {
+				continue
+			}
+			out += "### [" + mdEscape(p.Name) + "](" + viewLink("/u/"+addr.String()) + ")\n\n"
+			if p.Bio != "" {
+				out += mdEscape(p.Bio) + "\n\n"
+			}
+			if p.Skills != "" {
+				out += "- Skills: " + mdEscape(p.Skills) + "\n"
+			}
+			out += "- Rate: " + formatGnot(p.Rate) + "\n"
+			out += "- Available: " + boolString(p.Available) + "\n\n"
+			shown++
+		}
+		if shown == 0 {
+			out += "No profiles on this page.\n\n"
+		}
+	}
+
+	out += renderPager(offset, total, boardPageSize, func(o int) string {
+		return viewLink("/people/" + strconv.Itoa(o))
+	})
+	return out
+}
+
 func renderProfile(addr address, offset int) string {
 	if offset < 0 {
 		offset = 0
 	}
 
-	total := 0
-	var received int64
-	var released int64
-	for _, id := range jobIDs {
-		rec := workRecords[id]
-		if rec == nil {
-			continue
-		}
-		if rec.Client != addr && rec.Freelancer != addr {
-			continue
-		}
-		total++
-		if rec.Freelancer == addr {
-			received += rec.Amount
-		}
-		if rec.Client == addr {
-			released += rec.Amount
-		}
+	ids := workIDsByAddress[addr]
+	total := len(ids)
+	var received, released, disputes int64
+	if agg := profiles[addr]; agg != nil {
+		received = agg.FreelancerEarned
+		released = agg.ClientPaid
+		disputes = agg.Disputes
 	}
 
 	out := "# Profile\n\n"
+	if p := userProfiles[addr]; p != nil && p.Name != "" {
+		out += "## " + mdEscape(p.Name) + "\n\n"
+		if p.Bio != "" {
+			out += mdEscape(p.Bio) + "\n\n"
+		}
+		if p.Skills != "" {
+			out += "- Skills: " + mdEscape(p.Skills) + "\n"
+		}
+		out += "- Rate: " + formatGnot(p.Rate) + "\n"
+		out += "- Available: " + boolString(p.Available) + "\n"
+	}
 	out += "- Address: `" + addr.String() + "`\n"
 	out += "- Settled jobs: " + strconv.Itoa(total) + "\n"
 	out += "- Received as freelancer: " + formatGnot(received) + "\n"
-	out += "- Paid to freelancers as client: " + formatGnot(released) + "\n\n"
+	out += "- Paid to freelancers as client: " + formatGnot(released) + "\n"
+	out += "- Disputes: " + strconv.FormatInt(disputes, 10) + "\n\n"
 	out += "## Work records\n\n"
 
 	if total == 0 {
 		out += "No settled work records yet.\n\n"
 	} else {
-		skip := offset
 		shown := 0
-		for i := len(jobIDs) - 1; i >= 0 && shown < profilePageSize; i-- {
-			rec := workRecords[jobIDs[i]]
-			if rec == nil || (rec.Client != addr && rec.Freelancer != addr) {
-				continue
-			}
-			if skip > 0 {
-				skip--
+		for i := total - 1 - offset; i >= 0 && shown < profilePageSize; i-- {
+			rec := workRecords[ids[i]]
+			if rec == nil {
 				continue
 			}
 			role := "client"

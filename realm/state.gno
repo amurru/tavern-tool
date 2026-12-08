@@ -17,6 +17,13 @@ const (
 	MaxTitleLen = 128
 	// MaxSkillsLen is the byte length bound for the skills field.
 	MaxSkillsLen = 256
+	// MaxNameLen is the byte length bound for a user profile display name.
+	MaxNameLen = 32
+	// MaxBioLen is the byte length bound for a user profile bio.
+	MaxBioLen = 512
+	// MaxBidsPerJob is the hard cap on bids recorded for one job. It bounds
+	// storage and the losing-bond refund loop in AcceptBid.
+	MaxBidsPerJob = 50
 	// MaxPageSize is the hard cap for every paginated view.
 	MaxPageSize = 100
 	// maxInt64 is used for explicit height overflow checks.
@@ -24,13 +31,19 @@ const (
 )
 
 var (
-	jobs        map[int]*Job
-	bids        map[int]*Bid
-	bidsByJob   map[int][]int
-	workRecords map[int]*WorkRecord
-	jobIDs      []int
-	nextJobID   int
-	nextBidID   int
+	jobs             map[int]*Job
+	bids             map[int]*Bid
+	bidsByJob        map[int][]int
+	workRecords      map[int]*WorkRecord
+	workIDsByAddress map[address][]int
+	bidIDsByAddress  map[address][]int
+	jobIDs           []int
+	nextJobID        int
+	nextBidID        int
+	stats            *Stats
+	profiles         map[address]*ProfileAgg
+	userProfiles     map[address]*UserProfile
+	profileAddresses []address
 )
 
 // ensureInit lazily creates the storage roots. Gno persists these roots across
@@ -48,6 +61,39 @@ func ensureInit() {
 	if workRecords == nil {
 		workRecords = make(map[int]*WorkRecord)
 	}
+	if workIDsByAddress == nil {
+		workIDsByAddress = make(map[address][]int)
+	}
+	if bidIDsByAddress == nil {
+		bidIDsByAddress = make(map[address][]int)
+	}
+	if stats == nil {
+		stats = &Stats{}
+	}
+	if profiles == nil {
+		profiles = make(map[address]*ProfileAgg)
+	}
+	if userProfiles == nil {
+		userProfiles = make(map[address]*UserProfile)
+	}
+}
+
+// profileFor returns the aggregate for addr, creating it on first use.
+func profileFor(addr address) *ProfileAgg {
+	p := profiles[addr]
+	if p == nil {
+		p = &ProfileAgg{}
+		profiles[addr] = p
+	}
+	return p
+}
+
+// recordDispute counts one dispute for the job and for both parties. It is
+// called exactly once per job: a disputed job can only settle afterwards.
+func recordDispute(job *Job) {
+	stats.JobsDisputed++
+	profileFor(job.Client).Disputes++
+	profileFor(acceptedBid(job).Freelancer).Disputes++
 }
 
 // isLowerHex64 reports whether s is exactly 64 lowercase hexadecimal chars.

@@ -73,3 +73,38 @@ type WorkRecord struct {
 	Outcome         string
 	Late            bool
 }
+
+// Stats holds lifetime marketplace counters. Like every stored struct, the
+// field layout is frozen once the realm is deployed; only the values change.
+// The counters are maintained incrementally so no view has to scan all jobs.
+type Stats struct {
+	JobsPosted         int64
+	JobsCompleted      int64
+	JobsDisputed       int64
+	JobsAbandoned      int64
+	JobsCancelled      int64
+	TotalPaid          int64
+	TotalBondForfeited int64
+}
+
+// ProfileAgg aggregates one address's marketplace activity. Client fields
+// count jobs the address posted; freelancer fields count settled deliveries.
+type ProfileAgg struct {
+	ClientJobs       int64
+	ClientPaid       int64
+	FreelancerJobs   int64
+	FreelancerEarned int64
+	FreelancerLate   int64
+	Disputes         int64
+}
+
+// UserProfile is the self-declared marketplace identity for an address. All
+// strings are bounded by SetProfile and the layout is frozen at deploy.
+type UserProfile struct {
+	Name          string
+	Bio           string
+	Skills        string
+	Rate          int64
+	Available     bool
+	UpdatedHeight int64
+}

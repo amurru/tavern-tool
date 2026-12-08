@@ -118,6 +118,7 @@ func ClaimAbandonment(cur realm, jobID int) {
 	job.Escrow = 0
 	job.State = JobAbandoned
 	recordWork(job, winner, 0, height, "abandoned")
+	stats.TotalBondForfeited += winner.Bond
 
 	chain.Emit(
 		"JobAbandoned",
@@ -146,6 +147,9 @@ func settleWork(cur realm, job *Job, winner *Bid, freelancerAmount, clientAmount
 	job.Escrow = 0
 	job.State = JobCompleted
 	recordWork(job, winner, freelancerAmount, height, outcome)
+	if bondToClient {
+		stats.TotalBondForfeited += winner.Bond
+	}
 
 	bondRecipient := winner.Freelancer
 	if bondToClient {
@@ -170,9 +174,10 @@ func settleWork(cur realm, job *Job, winner *Bid, freelancerAmount, clientAmount
 	sendUgnot(0, cur, bondRecipient, winner.Bond)
 }
 
-// recordWork writes the single work record for a settled job.
+// recordWork writes the single work record for a settled job, indexes it for
+// both parties and updates the lifetime aggregates.
 func recordWork(job *Job, winner *Bid, amount, height int64, outcome string) {
-	workRecords[job.ID] = &WorkRecord{
+	rec := &WorkRecord{
 		JobID:           job.ID,
 		Client:          job.Client,
 		Freelancer:      winner.Freelancer,
@@ -181,5 +186,23 @@ func recordWork(job *Job, winner *Bid, amount, height int64, outcome string) {
 		CompletedHeight: height,
 		Outcome:         outcome,
 		Late:            submittedLate(job),
+	}
+	workRecords[job.ID] = rec
+	workIDsByAddress[job.Client] = append(workIDsByAddress[job.Client], job.ID)
+	workIDsByAddress[winner.Freelancer] = append(workIDsByAddress[winner.Freelancer], job.ID)
+
+	clientProfile := profileFor(job.Client)
+	freelancerProfile := profileFor(winner.Freelancer)
+	if outcome == "abandoned" {
+		stats.JobsAbandoned++
+		return
+	}
+	stats.JobsCompleted++
+	stats.TotalPaid += amount
+	clientProfile.ClientPaid += amount
+	freelancerProfile.FreelancerJobs++
+	freelancerProfile.FreelancerEarned += amount
+	if rec.Late {
+		freelancerProfile.FreelancerLate++
 	}
 }

@@ -30,6 +30,7 @@ func RejectWork(cur realm, jobID int, reasonHash string) {
 	job.DisputeReasonHash = reasonHash
 	job.State = JobDisputed
 	job.DisputeDeadline = addHeight(chainHeight(), job.ReviewWindowBlocks)
+	recordDispute(job)
 
 	chain.Emit(
 		"WorkRejected",
@@ -67,6 +68,7 @@ func RaiseDispute(cur realm, jobID int, reasonHash string) {
 	job.DisputeReasonHash = reasonHash
 	job.State = JobDisputed
 	job.DisputeDeadline = addHeight(chainHeight(), job.ReviewWindowBlocks)
+	recordDispute(job)
 
 	chain.Emit(
 		"DisputeRaised",

@@ -1,6 +1,7 @@
 package bench
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -27,9 +28,15 @@ func resetState() {
 	bids = nil
 	bidsByJob = nil
 	workRecords = nil
+	workIDsByAddress = nil
+	bidIDsByAddress = nil
 	jobIDs = nil
 	nextJobID = 0
 	nextBidID = 0
+	stats = nil
+	profiles = nil
+	userProfiles = nil
+	profileAddresses = nil
 }
 
 // expectPanic runs fn and fails unless it panics. A crossing function panic
@@ -546,17 +553,71 @@ func TestViews(cur realm, t *testing.T) {
 		t.Fatalf("out of range bid offset must be empty")
 	}
 
+	byAddress := BidsByAddressJSON(fa, 0, 10)
+	if !strings.Contains(byAddress, "\"total\":1") ||
+		!strings.Contains(byAddress, "\"freelancer\":\""+fa.String()+"\"") {
+		t.Fatalf("BidsByAddressJSON: %s", byAddress)
+	}
+	if !strings.Contains(BidsByAddressJSON(fb, 0, 10), "\"freelancer\":\""+fb.String()+"\"") {
+		t.Fatalf("BidsByAddressJSON for fb")
+	}
+	if !strings.Contains(BidsByAddressJSON(testAddr("nobody"), 0, 10), "\"bids\":[]") {
+		t.Fatalf("BidsByAddressJSON for an address without bids must be empty")
+	}
+
 	profile := ProfileJSON(client, 0, 10)
 	if !strings.Contains(profile, "\"total\":0") || !strings.Contains(profile, "\"records\":[]") {
 		t.Fatalf("empty ProfileJSON: %s", profile)
 	}
 
-	stub := unimplementedView()
-	if StatsJSON() != stub {
-		t.Fatalf("StatsJSON must return the versioned placeholder")
+	statsJSON := StatsJSON()
+	if !strings.Contains(statsJSON, "\"jobsPosted\":3") ||
+		!strings.Contains(statsJSON, "\"jobsCompleted\":0") {
+		t.Fatalf("StatsJSON: %s", statsJSON)
 	}
 	if page := Render("/"); !strings.Contains(page, "# Bench") || !strings.Contains(page, "One") {
 		t.Fatalf("Render board: %s", page)
+	}
+	assertAccounting(t, cur, benchAddr)
+}
+
+// TestBidLimitAndLateAccept covers two pre-deploy decisions: a hard cap on
+// bids per job (bounds storage and the AcceptBid refund loop) and accepting a
+// bid after the bid deadline (the deadline gates new bids, not selection).
+func TestBidLimitAndLateAccept(cur realm, t *testing.T) {
+	benchAddr := cur.Address()
+	resetState()
+	testing.SetHeight(10)
+
+	client := testAddr("client")
+	arbiter := testAddr("arbiter")
+	testing.IssueCoins(benchAddr, ugnot(10000000+MaxBidsPerJob*MinBond))
+
+	testing.SetOriginSend(ugnot(10000000))
+	testing.SetRealm(testing.NewUserRealm(client))
+	jobID := PostJob(cross(cur), "Busy job", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+
+	for i := 0; i < MaxBidsPerJob; i++ {
+		testing.SetOriginSend(ugnot(MinBond))
+		testing.SetRealm(testing.NewUserRealm(testAddr("bidder-" + strconv.Itoa(i))))
+		SubmitBid(cross(cur), jobID, int64(1000000+i), hashPlanA)
+	}
+	if got := len(bidsByJob[jobID]); got != MaxBidsPerJob {
+		t.Fatalf("bid count %d != %d", got, MaxBidsPerJob)
+	}
+
+	testing.SetOriginSend(ugnot(MinBond))
+	testing.SetRealm(testing.NewUserRealm(testAddr("one-too-many")))
+	expectPanic(t, "bid limit", func() {
+		SubmitBid(cross(cur), jobID, 1000000, hashPlanA)
+	})
+
+	// The bid deadline was height 20. Accepting at 25 still works.
+	testing.SetHeight(25)
+	testing.SetRealm(testing.NewUserRealm(client))
+	AcceptBid(cross(cur), jobID, 1)
+	if jobs[jobID].State != JobAssigned {
+		t.Fatalf("state %s", jobStateName(jobs[jobID].State))
 	}
 	assertAccounting(t, cur, benchAddr)
 }

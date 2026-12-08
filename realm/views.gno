@@ -157,12 +157,6 @@ func BidsJSON(jobID, offset, limit int) string {
 		"}"
 }
 
-// unimplementedView is the versioned placeholder returned by later-slice
-// views. It deliberately serves no fake data.
-func unimplementedView() string {
-	return "{\"status\":\"unimplemented\",\"step\":\"realm-slice-1\"}"
-}
-
 // workJSONObject renders one work record for a viewer address. The role says
 // how the viewer participated in that job.
 func workJSONObject(rec *WorkRecord, viewer address) string {
@@ -183,18 +177,35 @@ func workJSONObject(rec *WorkRecord, viewer address) string {
 		"}"
 }
 
-// ProfileJSON returns a newest-first page of work records where addr is the
-// client or the freelancer. limit is clamped to 1..MaxPageSize.
-func ProfileJSON(addr address, offset, limit int) string {
-	limit = clampLimit(limit)
-
-	total := 0
-	for _, id := range jobIDs {
-		rec := workRecords[id]
-		if rec != nil && (rec.Client == addr || rec.Freelancer == addr) {
-			total++
-		}
+// userProfileJSON renders one declared profile. It never mutates storage; an
+// address that has not set a profile renders empty fields.
+func userProfileJSON(addr address) string {
+	p := userProfiles[addr]
+	if p == nil {
+		p = &UserProfile{}
 	}
+	return "{" +
+		"\"address\":" + jsonQuote(addr.String()) +
+		",\"name\":" + jsonQuote(p.Name) +
+		",\"bio\":" + jsonQuote(p.Bio) +
+		",\"skills\":" + jsonQuote(p.Skills) +
+		",\"rate\":" + strconv.FormatInt(p.Rate, 10) +
+		",\"available\":" + boolString(p.Available) +
+		",\"updatedHeight\":" + strconv.FormatInt(p.UpdatedHeight, 10) +
+		"}"
+}
+
+// ProfileOfJSON returns the declared profile for one address.
+func ProfileOfJSON(addr address) string {
+	return userProfileJSON(addr)
+}
+
+// FreelancersJSON returns a newest-first page of declared profiles. limit is
+// clamped to 1..MaxPageSize. An address appears once no matter how often it
+// updates its profile.
+func FreelancersJSON(offset, limit int) string {
+	limit = clampLimit(limit)
+	total := len(profileAddresses)
 
 	capHint := limit
 	if total < capHint {
@@ -202,14 +213,89 @@ func ProfileJSON(addr address, offset, limit int) string {
 	}
 	items := make([]string, 0, capHint)
 	if offset >= 0 && offset < total {
-		seen := 0
-		for i := len(jobIDs) - 1; i >= 0 && len(items) < limit; i-- {
-			rec := workRecords[jobIDs[i]]
-			if rec == nil || (rec.Client != addr && rec.Freelancer != addr) {
+		for i := total - 1 - offset; i >= 0 && len(items) < limit; i-- {
+			addr := profileAddresses[i]
+			if userProfiles[addr] == nil {
 				continue
 			}
-			if seen < offset {
-				seen++
+			items = append(items, userProfileJSON(addr))
+		}
+	}
+
+	return "{" +
+		"\"profiles\":[" + joinStrings(items, ",") + "]" +
+		",\"offset\":" + strconv.Itoa(offset) +
+		",\"limit\":" + strconv.Itoa(limit) +
+		",\"total\":" + strconv.Itoa(total) +
+		"}"
+}
+
+// BidsByAddressJSON returns a newest-first page of every bid an address has
+// placed, across all jobs. limit is clamped to 1..MaxPageSize.
+func BidsByAddressJSON(addr address, offset, limit int) string {
+	limit = clampLimit(limit)
+	ids := bidIDsByAddress[addr]
+	total := len(ids)
+
+	capHint := limit
+	if total < capHint {
+		capHint = total
+	}
+	items := make([]string, 0, capHint)
+	if offset >= 0 && offset < total {
+		for i := total - 1 - offset; i >= 0 && len(items) < limit; i-- {
+			bid := bids[ids[i]]
+			if bid == nil {
+				continue
+			}
+			items = append(items, bidJSONObject(bid))
+		}
+	}
+
+	return "{" +
+		"\"address\":" + jsonQuote(addr.String()) +
+		",\"bids\":[" + joinStrings(items, ",") + "]" +
+		",\"offset\":" + strconv.Itoa(offset) +
+		",\"limit\":" + strconv.Itoa(limit) +
+		",\"total\":" + strconv.Itoa(total) +
+		"}"
+}
+
+// profileStatsJSON renders the aggregate counters for addr. It never mutates
+// storage; an address with no activity renders zeros.
+func profileStatsJSON(addr address) string {
+	p := profiles[addr]
+	if p == nil {
+		p = &ProfileAgg{}
+	}
+	return "{" +
+		"\"clientJobs\":" + strconv.FormatInt(p.ClientJobs, 10) +
+		",\"clientPaid\":" + strconv.FormatInt(p.ClientPaid, 10) +
+		",\"freelancerJobs\":" + strconv.FormatInt(p.FreelancerJobs, 10) +
+		",\"freelancerEarned\":" + strconv.FormatInt(p.FreelancerEarned, 10) +
+		",\"freelancerLate\":" + strconv.FormatInt(p.FreelancerLate, 10) +
+		",\"disputes\":" + strconv.FormatInt(p.Disputes, 10) +
+		"}"
+}
+
+// ProfileJSON returns a newest-first page of work records where addr is the
+// client or the freelancer, plus that address's lifetime aggregates. limit is
+// clamped to 1..MaxPageSize. The per-address index keeps the cost proportional
+// to the address's own records, not to every job ever posted.
+func ProfileJSON(addr address, offset, limit int) string {
+	limit = clampLimit(limit)
+	ids := workIDsByAddress[addr]
+	total := len(ids)
+
+	capHint := limit
+	if total < capHint {
+		capHint = total
+	}
+	items := make([]string, 0, capHint)
+	if offset >= 0 && offset < total {
+		for i := total - 1 - offset; i >= 0 && len(items) < limit; i-- {
+			rec := workRecords[ids[i]]
+			if rec == nil {
 				continue
 			}
 			items = append(items, workJSONObject(rec, addr))
@@ -218,14 +304,29 @@ func ProfileJSON(addr address, offset, limit int) string {
 
 	return "{" +
 		"\"address\":" + jsonQuote(addr.String()) +
+		",\"profile\":" + userProfileJSON(addr) +
 		",\"records\":[" + joinStrings(items, ",") + "]" +
+		",\"stats\":" + profileStatsJSON(addr) +
 		",\"offset\":" + strconv.Itoa(offset) +
 		",\"limit\":" + strconv.Itoa(limit) +
 		",\"total\":" + strconv.Itoa(total) +
 		"}"
 }
 
-// StatsJSON is a placeholder until the stats slice.
+// StatsJSON returns lifetime marketplace counters. They are maintained
+// incrementally, so the cost does not grow with the number of jobs.
 func StatsJSON() string {
-	return unimplementedView()
+	s := stats
+	if s == nil {
+		s = &Stats{}
+	}
+	return "{" +
+		"\"jobsPosted\":" + strconv.FormatInt(s.JobsPosted, 10) +
+		",\"jobsCompleted\":" + strconv.FormatInt(s.JobsCompleted, 10) +
+		",\"jobsDisputed\":" + strconv.FormatInt(s.JobsDisputed, 10) +
+		",\"jobsAbandoned\":" + strconv.FormatInt(s.JobsAbandoned, 10) +
+		",\"jobsCancelled\":" + strconv.FormatInt(s.JobsCancelled, 10) +
+		",\"totalPaid\":" + strconv.FormatInt(s.TotalPaid, 10) +
+		",\"totalBondForfeited\":" + strconv.FormatInt(s.TotalBondForfeited, 10) +
+		"}"
 }

@@ -41,6 +41,9 @@ func SubmitBid(cur realm, jobID int, amount int64, planHash string) int {
 	if !isLowerHex64(planHash) {
 		panic(ErrInvalidHash)
 	}
+	if len(bidsByJob[jobID]) >= MaxBidsPerJob {
+		panic(ErrTooManyBids)
+	}
 	for _, bidID := range bidsByJob[jobID] {
 		existing := bids[bidID]
 		if existing != nil && existing.Freelancer == caller && existing.State == BidActive {
@@ -67,6 +70,7 @@ func SubmitBid(cur realm, jobID int, amount int64, planHash string) int {
 	}
 	bids[id] = bid
 	bidsByJob[jobID] = append(bidsByJob[jobID], id)
+	bidIDsByAddress[caller] = append(bidIDsByAddress[caller], id)
 
 	chain.Emit(
 		"BidSubmitted",

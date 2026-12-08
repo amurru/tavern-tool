@@ -1,0 +1,19 @@
+name = "bench-briefs"
+main = "src/index.mjs"
+compatibility_date = "2026-01-01"
+
+[vars]
+IPFS_GATEWAY_URL = "https://ipfs.io"
+MAX_BRIEF_BYTES = "65536"
+
+# Pinning is configured outside wrangler.toml:
+# - IPFS_API_URL: a Kubo RPC endpoint (local IPFS Desktop or your own node).
+# - IPFS_PSA_URL and IPFS_PSA_TOKEN: any hosted IPFS Pinning Service API.
+# Kubo wins when both are set. Set them with `wrangler secret put` in production.
+#
+# Optional KV cache. Every read is re-hashed, so a stale or corrupted cache
+# entry can never be served. Without KV the worker reads directly from IPFS.
+#
+# [[kv_namespaces]]
+# binding = "BRIEFS"
+# id = "<kv namespace id>"

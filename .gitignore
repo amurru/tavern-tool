@@ -23,3 +23,8 @@ web/.vite/
 web/.env
 web/.env.local
 web/.env.*.local
+
+# Brief store
+brief-store/node_modules/
+brief-store/.wrangler/
+brief-store/.dev.vars

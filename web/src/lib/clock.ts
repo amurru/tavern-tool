@@ -7,6 +7,7 @@ export interface ChainClock {
   height: number;
   timeMs: number;
   msPerBlock: number;
+  sampledAt: number;
 }
 
 interface BlockHeader {
@@ -26,6 +27,8 @@ interface RpcEnvelope<T> {
 }
 
 const SAMPLE_SPAN = 1000;
+// A sample older than this is re-read: the estimate drifts as the chain moves.
+const SAMPLE_TTL_MS = 60_000;
 // Onyx averaged about 3.9s per block when this was written. The fallback only
 // applies when the RPC cannot be sampled.
 const FALLBACK_MS_PER_BLOCK = 4000;
@@ -33,7 +36,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-let cached: Promise<ChainClock> | null = null;
+let cached: ChainClock | null = null;
+let pending: Promise<ChainClock> | null = null;
 
 async function rpc<T>(method: string, params: unknown): Promise<T> {
   const response = await fetch(config.rpcUrl, {
@@ -86,16 +90,26 @@ async function readClock(): Promise<ChainClock> {
       // Keep the fallback estimate.
     }
   }
-  return { height, timeMs, msPerBlock };
+  return { height, timeMs, msPerBlock, sampledAt: Date.now() };
 }
 
-// loadChainClock samples the chain once per session. Concurrent callers share
-// the same request.
+// loadChainClock samples the chain and caches it for SAMPLE_TTL_MS. Concurrent
+// callers share the same request, and a stale sample is re-read on demand.
 export function loadChainClock(force = false): Promise<ChainClock> {
-  if (!cached || force) {
-    cached = readClock();
+  if (!force && cached && Date.now() - cached.sampledAt < SAMPLE_TTL_MS) {
+    return Promise.resolve(cached);
   }
-  return cached;
+  if (!pending) {
+    pending = readClock()
+      .then((value) => {
+        cached = value;
+        return value;
+      })
+      .finally(() => {
+        pending = null;
+      });
+  }
+  return pending;
 }
 
 export function formatDuration(ms: number): string {
@@ -117,12 +131,15 @@ export function formatDuration(ms: number): string {
 }
 
 // heightEta estimates how far a block height is from now, for example
-// "in 32m" or "12m ago". It returns null when there is nothing to estimate.
+// "in 32m" or "12m ago". It anchors on when the height was sampled, not on the
+// last block's timestamp, because an idle chain produces no blocks and its last
+// block time can be hours old. It returns null when there is nothing to
+// estimate.
 export function heightEta(height: number, clock: ChainClock | null): string | null {
   if (!clock || height <= 0) {
     return null;
   }
-  const when = clock.timeMs + (height - clock.height) * clock.msPerBlock;
+  const when = clock.sampledAt + (height - clock.height) * clock.msPerBlock;
   const diff = when - Date.now();
   return diff >= 0 ? `in ${formatDuration(diff)}` : `${formatDuration(diff)} ago`;
 }

@@ -11,6 +11,8 @@ export function JobCard({ job }: { job: Job }) {
   const deadlineHeight =
     job.state === "open" ? job.bidDeadlineHeight : job.deliveryDeadline;
   const eta = heightEta(deadlineHeight, clock);
+  const biddingClosed =
+    job.state === "open" && clock !== null && clock.height >= deadlineHeight;
   return (
     <article className="job-card">
       <div className="job-card-head">
@@ -37,7 +39,13 @@ export function JobCard({ job }: { job: Job }) {
           <dd title={job.client}>{shortAddress(job.client)}</dd>
         </div>
         <div>
-          <dt>{job.state === "open" ? "Bids close" : "Delivery"}</dt>
+          <dt>
+            {job.state === "open"
+              ? biddingClosed
+                ? "Bidding closed"
+                : "Bids close"
+              : "Delivery"}
+          </dt>
           <dd>
             {deadlineHeight > 0 ? (
               <>

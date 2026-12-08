@@ -174,7 +174,8 @@ export function OffchainText({
 
       {status === "error" ? (
         <div className="notice notice-error" role="alert">
-          {error || "Could not load the text from the brief store."}
+          <p>The text could not be fetched from IPFS. It may not be published yet.</p>
+          {error ? <p className="small">{error}</p> : null}
         </div>
       ) : null}
 

@@ -16,21 +16,21 @@ import { useTx } from "../lib/useTx";
 import type { Job } from "../types";
 import { useWallet } from "../WalletContext";
 
-function deadlineRows(job: Job) {
-  const rows: { label: string; height: number }[] = [
-    { label: "Bid deadline", height: job.bidDeadlineHeight },
-  ];
-  if (job.deliveryDeadline > 0) {
-    rows.push({ label: "Delivery deadline", height: job.deliveryDeadline });
+// activeDeadline returns the one deadline that matters for the current state.
+// Historical heights live in the timeline instead.
+function activeDeadline(job: Job): { label: string; height: number } | null {
+  switch (job.state) {
+    case "open":
+      return { label: "Bid deadline", height: job.bidDeadlineHeight };
+    case "assigned":
+      return { label: "Delivery deadline", height: job.deliveryDeadline };
+    case "submitted":
+      return { label: "Review deadline", height: job.reviewDeadline };
+    case "disputed":
+      return { label: "Dispute deadline", height: job.disputeDeadline };
+    default:
+      return null;
   }
-  if (job.submittedHeight > 0) {
-    rows.push({ label: "Submitted", height: job.submittedHeight });
-    rows.push({ label: "Review deadline", height: job.reviewDeadline });
-  }
-  if (job.disputeDeadline > 0) {
-    rows.push({ label: "Dispute deadline", height: job.disputeDeadline });
-  }
-  return rows;
 }
 
 // timelineRows reconstructs the job's history from stored state. Accept and
@@ -170,10 +170,14 @@ export function JobPage() {
                   </Link>
                 </dd>
               </div>
-              {deadlineRows(job).map((row) => {
+              {(() => {
+                const row = activeDeadline(job);
+                if (!row) {
+                  return null;
+                }
                 const eta = heightEta(row.height, clock);
                 return (
-                  <div className="detail-row" key={row.label}>
+                  <div className="detail-row">
                     <dt>{row.label}</dt>
                     <dd>
                       height {row.height}
@@ -181,7 +185,7 @@ export function JobPage() {
                     </dd>
                   </div>
                 );
-              })}
+              })()}
             </dl>
             <div className="timeline">
               <h3>Timeline</h3>

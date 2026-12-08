@@ -54,7 +54,9 @@ async function request(url: string, init: RequestInit = {}): Promise<Response> {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("The brief store did not respond in time.");
     }
-    throw error;
+    throw new Error(
+      "Could not reach the brief store. Check your connection or that the service is running.",
+    );
   } finally {
     window.clearTimeout(timer);
   }

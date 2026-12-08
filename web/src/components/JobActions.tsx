@@ -30,6 +30,7 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
 
   const [amount, setAmount] = useState("");
   const clock = useChainClock();
+  const biddingClosed = clock ? clock.height >= job.bidDeadlineHeight : false;
   const planField = useHashedField();
   const deliverableField = useHashedField();
   const reasonField = useHashedField();
@@ -218,7 +219,7 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
 
       {job.state === "open" ? (
         <div className="action-stack">
-          {!isClient && !myActiveBid ? (
+          {!isClient && !myActiveBid && !biddingClosed ? (
             <form
               className="action-form"
               onSubmit={(event) => {
@@ -271,6 +272,13 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
                 Cancel job
               </button>
             </div>
+          ) : null}
+
+          {biddingClosed && !isClient ? (
+            <p className="muted">
+              Bidding closed at height {job.bidDeadlineHeight}. The client can
+              still accept an existing bid.
+            </p>
           ) : null}
 
           {myActiveBid ? (

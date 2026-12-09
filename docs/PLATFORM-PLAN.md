@@ -1,13 +1,14 @@
 # PLATFORM-PLAN - from working dApp to full platform
 
 Plan date: 2026-12-08. Deadline: 2026-12-18 01:00 UTC (Gnome Tavern, DoraHacks).
-Status: approved and in progress. As of 2026-12-08 the code is feature-complete
-for v1: WS1.1 (stats and aggregates), WS1.2 (user profiles), WS1.4 (F2/F3/F9
-decisions), WS2.1 (human deadlines), WS2.2 (discovery), WS2.4 (dashboard control
-room), WS2.5 (friendly errors), WS2.6 (timeline, permalink, bid plans), WS2.7
-(onboarding), WS3 (gnoweb parity) and WS5.1 (CI) are done. Remaining: WS0
-deployment, demo video and submission, which need the user's Onyx key, hosting
-accounts and browser.
+Status: approved and in progress. As of 2026-12-09 the code is feature-complete
+for v1: WS1.1 (stats and aggregates), WS1.2 (user profiles), WS1.3 (job
+category), WS1.4 (F2/F3/F9 decisions), WS2.1 (human deadlines), WS2.2
+(discovery), WS2.4 (dashboard control room), WS2.5 (friendly errors), WS2.6
+(timeline, permalink, bid plans), WS2.7 (onboarding), WS2.8 (dark mode,
+reduced motion, skip link), WS3 (gnoweb parity) and WS5.1 (CI) are done.
+Remaining: WS0 deployment, demo video and submission, which need the user's
+Onyx key, hosting accounts and browser.
 
 ## 1. Goal
 

@@ -50,6 +50,11 @@ and changing the realm's custody rules.
   stays available as a fallback.
 - Every transaction has idle, pending, success and error UI. A confirmed
   transaction links to GnoScan.
+- Theming: `ThemeProvider` resolves light or dark from the stored choice or the
+  system preference, sets `data-theme` on the root, and the header toggle
+  switches it. The palette is CSS variables, so components do not branch on
+  the theme. A skip link, labelled controls and reduced-motion handling cover
+  the accessibility basics.
 - Job briefs, deliverables and dispute reasons stay off chain. The browser
   hashes the text with SHA-256, pins it to IPFS through `brief-store/`, and posts
   only the hash. The job page fetches the text, re-hashes it, and renders it only

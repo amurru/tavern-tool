@@ -53,11 +53,11 @@ falls back to an "I already have a fingerprint" input.
 
 ## Live links
 
-Not deployed yet. After the Onyx deploy, this section will carry:
-
-- gnoweb realm URL
-- frontend URL
-- a sample transaction
+- Realm on Onyx:
+  https://onyx.testnets.gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench
+- Frontend: not deployed yet.
+- Brief store: not deployed yet.
+- Sample transaction: not recorded yet.
 
 ## Repository layout
 

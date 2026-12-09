@@ -31,7 +31,9 @@ Working name: Bench. The name must not start with "Gno".
   verifies a brief's SHA-256 and pins it as a raw IPFS block. The frontend hashes
   briefs in the browser, verifies them on read, and offers a publish form when a
   brief is missing.
-- No realm, frontend or brief-store deployment yet.
+- The realm is deployed on Onyx at
+  `gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench`
+  (2026-12-10). The frontend and brief store are not deployed yet.
 - A funded Onyx key exists locally. Do not put the key name, address, passphrase path or balance in this public file. The private handoff is in `.local/SESSION.md`, which is gitignored.
 - Toolchain installed locally in `.gno/bin`: `gno` v1.8.0, `gnokey` v1.8.0, `gnodev` v1.8.0.
 - DoraHacks registration is done.

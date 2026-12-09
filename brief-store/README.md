@@ -55,8 +55,10 @@ All responses carry permissive CORS headers. Set `CORS_ORIGIN` to restrict them.
 
 `PUT` rejects a body that does not hash to `:hash` (400), an empty body (400),
 an oversized body (413), and a Kubo CID that is not the raw hash CID (502).
-`GET` re-hashes every response before serving it; a mismatch is a 502. A missing
-block is a 404, an unreachable node or gateway is a 502.
+`GET` re-hashes every response before serving it; a mismatch is a 502. Node and
+gateway responses are streamed through the same `MAX_BRIEF_BYTES` cap, so an
+oversized block is rejected instead of buffered. A missing block is a 404, an
+unreachable node or gateway is a 502.
 
 ## Local development
 

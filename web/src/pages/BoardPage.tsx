@@ -39,6 +39,7 @@ export function BoardPage() {
   const statsPoll = usePolling(() => fetchStats(), "board-stats");
   const [status, setStatus] = useState<StatusFilter>("open");
   const [skill, setSkill] = useState("");
+  const [category, setCategory] = useState("all");
   const [sort, setSort] = useState<SortMode>("newest");
   const [offset, setOffset] = useState(0);
 
@@ -51,6 +52,9 @@ export function BoardPage() {
     const needle = skill.trim().toLowerCase();
     const list = jobs.filter((job) => {
       if (status !== "all" && job.state !== status) {
+        return false;
+      }
+      if (category !== "all" && job.category !== category) {
         return false;
       }
       if (needle && !job.skills.toLowerCase().includes(needle) && !job.title.toLowerCase().includes(needle)) {
@@ -68,7 +72,12 @@ export function BoardPage() {
     }
     // The realm returns jobs newest first.
     return list;
-  }, [jobs, status, skill, sort]);
+  }, [jobs, status, skill, category, sort]);
+
+  const categories = useMemo(
+    () => Array.from(new Set(jobs.map((job) => job.category).filter(Boolean))).sort(),
+    [jobs],
+  );
 
   const pageItems = filtered.slice(offset, offset + PAGE_SIZE);
 
@@ -175,6 +184,23 @@ export function BoardPage() {
                 <option value="newest">Newest</option>
                 <option value="budget">Highest budget</option>
                 <option value="closing">Closing soon</option>
+              </select>
+            </label>
+            <label className="field field-inline">
+              <span>Category</span>
+              <select
+                value={category}
+                onChange={(event) => {
+                  setCategory(event.target.value);
+                  setOffset(0);
+                }}
+              >
+                <option value="all">All categories</option>
+                {categories.map((item) => (
+                  <option value={item} key={item}>
+                    {item}
+                  </option>
+                ))}
               </select>
             </label>
             <button className="button button-quiet" type="button" onClick={() => void refresh()}>

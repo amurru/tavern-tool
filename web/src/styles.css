@@ -15,8 +15,14 @@
   --red-soft: #f5dcd7;
   --gold: #a77721;
   --gold-soft: #f4e7c6;
+  --gold-ink: #72500f;
   --blue: #2f5f8b;
   --blue-soft: #dde8f3;
+  --violet: #4c3b80;
+  --violet-soft: #e5e1f2;
+  --red-strong: #efc9c1;
+  --surface: #fffaf1;
+  --hero-bg: linear-gradient(130deg, rgba(255, 250, 241, 0.96), rgba(246, 221, 202, 0.62)), #fffaf1;
   --shadow: 0 18px 40px rgba(62, 45, 24, 0.09);
   --radius: 18px;
   --radius-sm: 11px;
@@ -53,6 +59,35 @@ a {
 
 a:hover {
   color: var(--accent);
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0.5rem;
+  z-index: 100;
+  padding: 0.5rem 0.8rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  left: 0.5rem;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.theme-toggle {
+  min-width: 2.4rem;
+  justify-content: center;
+  font-size: 1rem;
+  line-height: 1;
 }
 
 h1,
@@ -175,7 +210,7 @@ textarea {
 }
 
 .main-nav a:hover {
-  background: rgba(255, 250, 241, 0.75);
+  background: var(--surface);
   color: var(--ink);
 }
 
@@ -312,7 +347,7 @@ textarea {
 }
 
 .button-danger:hover {
-  background: #efc9c1;
+  background: var(--red-strong);
   color: var(--red);
 }
 
@@ -350,8 +385,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: calc(var(--radius) + 8px);
   background:
-    linear-gradient(130deg, rgba(255, 250, 241, 0.96), rgba(246, 221, 202, 0.62)),
-    var(--paper-2);
+    var(--hero-bg);
   box-shadow: var(--shadow);
   position: relative;
   overflow: hidden;
@@ -406,7 +440,7 @@ textarea {
   align-items: baseline;
   gap: 1rem;
   padding: 0.85rem 1rem;
-  background: rgba(255, 250, 241, 0.78);
+  background: var(--surface);
   border: 1px solid rgba(185, 169, 143, 0.55);
   border-radius: var(--radius-sm);
 }
@@ -642,7 +676,7 @@ textarea:focus {
 
 .badge-assigned {
   background: var(--gold-soft);
-  color: #72500f;
+  color: var(--gold-ink);
   border-color: rgba(167, 119, 33, 0.25);
 }
 
@@ -659,8 +693,8 @@ textarea:focus {
 }
 
 .badge-completed {
-  background: #e5e1f2;
-  color: #4c3b80;
+  background: var(--violet-soft);
+  color: var(--violet);
   border-color: rgba(76, 59, 128, 0.22);
 }
 
@@ -675,7 +709,7 @@ textarea:focus {
   padding: 1.3rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: rgba(255, 250, 241, 0.86);
+  background: var(--surface);
   box-shadow: 0 8px 24px rgba(62, 45, 24, 0.04);
   display: flex;
   flex-direction: column;
@@ -717,7 +751,7 @@ textarea:focus {
   padding: clamp(1.6rem, 5vw, 3rem);
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius);
-  background: rgba(255, 250, 241, 0.6);
+  background: var(--paper-2);
 }
 
 .empty-state p {
@@ -773,7 +807,7 @@ textarea:focus {
 
 .tx-pending {
   background: var(--gold-soft);
-  color: #72500f;
+  color: var(--gold-ink);
 }
 
 .tx-success {
@@ -969,7 +1003,7 @@ textarea:focus {
 
 .role-client {
   background: var(--gold-soft);
-  color: #72500f;
+  color: var(--gold-ink);
 }
 
 .role-freelancer {
@@ -978,8 +1012,8 @@ textarea:focus {
 }
 
 .role-arbiter {
-  background: #e5e1f2;
-  color: #4c3b80;
+  background: var(--violet-soft);
+  color: var(--violet);
 }
 
 .action-stack {
@@ -1323,6 +1357,21 @@ textarea:focus {
   background: var(--green);
 }
 
+.job-category {
+  align-self: flex-start;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+}
+
+.skill-category {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-color: rgba(184, 83, 31, 0.25);
+}
+
 .how-strip {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1333,7 +1382,7 @@ textarea:focus {
   padding: 1rem 1.1rem;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: rgba(255, 250, 241, 0.7);
+  background: var(--paper-2);
 }
 
 .how-strip strong {
@@ -1605,4 +1654,44 @@ textarea:focus {
   .site-footer {
     flex-direction: column;
   }
+}
+
+/* Dark theme. Applied through data-theme, which the ThemeProvider resolves
+   from the stored choice or the system preference. Kept last so it wins. */
+:root[data-theme="dark"] {
+  --paper: #16120d;
+  --paper-2: #211b13;
+  --paper-3: #2b2418;
+  --ink: #f2e9d8;
+  --muted: #b6a88f;
+  --line: #3d3425;
+  --line-strong: #5a4c36;
+  --accent: #e8864a;
+  --accent-dark: #f2a774;
+  --accent-soft: #3a2415;
+  --green: #7fce9f;
+  --green-soft: #1d3527;
+  --red: #ee938c;
+  --red-soft: #3a1f1c;
+  --gold: #e0b45c;
+  --gold-soft: #352a10;
+  --gold-ink: #e0b45c;
+  --blue: #93bee6;
+  --blue-soft: #1b2c3d;
+  --violet: #c3b2ec;
+  --violet-soft: #2e2740;
+  --red-strong: #4a2320;
+  --surface: #201a12;
+  --hero-bg: linear-gradient(130deg, rgba(33, 27, 19, 0.96), rgba(58, 36, 21, 0.62)), #201a12;
+  --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+
+:root[data-theme="dark"] .button-primary,
+:root[data-theme="dark"] .button-primary:hover {
+  color: #1c1209;
+}
+
+:root[data-theme="dark"] .hero::after {
+  border-color: rgba(232, 134, 74, 0.14);
 }

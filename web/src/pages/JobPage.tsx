@@ -107,6 +107,9 @@ export function JobPage() {
           </div>
           <h1>{job.title}</h1>
           <div className="skill-row">
+            {job.category ? (
+              <span className="skill skill-category">{job.category}</span>
+            ) : null}
             {skills.length ? (
               skills.map((skill) => (
                 <span className="skill" key={skill}>

@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { HashRouter } from "react-router-dom";
 import { App } from "./App";
+import { ThemeProvider } from "./ThemeContext";
 import { WalletProvider } from "./WalletContext";
 import "./styles.css";
 
@@ -13,9 +14,11 @@ if (!root) {
 createRoot(root).render(
   <StrictMode>
     <HashRouter>
-      <WalletProvider>
-        <App />
-      </WalletProvider>
+      <ThemeProvider>
+        <WalletProvider>
+          <App />
+        </WalletProvider>
+      </ThemeProvider>
     </HashRouter>
   </StrictMode>,
 );

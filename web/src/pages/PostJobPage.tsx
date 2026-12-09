@@ -27,6 +27,7 @@ export function PostJobPage() {
   const tx = useTx();
 
   const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("");
   const [brief, setBrief] = useState("");
   const [briefHash, setBriefHash] = useState("");
   const [hashState, setHashState] = useState<"idle" | "hashing" | "ready" | "error">("idle");
@@ -164,6 +165,7 @@ export function PostJobPage() {
         args: [
           title.trim(),
           descriptionHash,
+          category.trim(),
           skills.trim(),
           parsedBudget,
           Number(bidWindow),
@@ -223,6 +225,26 @@ export function PostJobPage() {
             placeholder="Build a landing page"
           />
           <small>{utf8Length(title)}/128 bytes</small>
+        </label>
+
+        <label className="field">
+          <span>Category (optional)</span>
+          <input
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            maxLength={32}
+            list="job-categories"
+            placeholder="development"
+          />
+          <datalist id="job-categories">
+            <option value="development" />
+            <option value="design" />
+            <option value="docs" />
+            <option value="security" />
+            <option value="data" />
+            <option value="community" />
+          </datalist>
+          <small>{utf8Length(category)}/32 bytes. Used to filter the board.</small>
         </label>
 
         {!briefStoreEnabled() ? (

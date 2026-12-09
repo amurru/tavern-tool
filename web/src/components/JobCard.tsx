@@ -25,6 +25,7 @@ export function JobCard({ job }: { job: Job }) {
       <h3>
         <Link to={`/job/${job.id}`}>{job.title}</Link>
       </h3>
+      {job.category ? <span className="job-category">{job.category}</span> : null}
       <div className="skill-row">
         {skills.length ? (
           skills.map((skill) => (

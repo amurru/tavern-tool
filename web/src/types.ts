@@ -13,6 +13,7 @@ export interface Job {
   client: string;
   title: string;
   descriptionHash: string;
+  category: string;
   skills: string;
   budget: number;
   escrow: number;

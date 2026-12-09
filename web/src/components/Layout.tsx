@@ -1,10 +1,14 @@
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { config, gnowebRealmUrl } from "../config";
+import { ThemeToggle } from "./ThemeToggle";
 import { WalletButton } from "./WalletButton";
 
 export function Layout() {
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <header className="site-header">
         <Link className="brand" to="/">
           <span className="brand-mark">B</span>
@@ -21,10 +25,13 @@ export function Layout() {
           <NavLink to="/post">Post a job</NavLink>
           <NavLink to="/dashboard">Dashboard</NavLink>
         </nav>
-        <WalletButton />
+        <div className="header-actions">
+          <ThemeToggle />
+          <WalletButton />
+        </div>
       </header>
 
-      <main className="site-main">
+      <main className="site-main" id="main">
         <Outlet />
       </main>
 

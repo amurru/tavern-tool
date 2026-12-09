@@ -67,7 +67,7 @@ func TestRenderActionsByState(cur realm, t *testing.T) {
 	testing.IssueCoins(benchAddr, ugnot(10000000))
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	openID := PostJob(cross(cur), "Open job", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+	openID := PostJob(cross(cur), "Open job", hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 	openPage := Render("/job/" + strconv.Itoa(openID))
 	if !strings.Contains(openPage, "Submit a bid") || !strings.Contains(openPage, "Cancel this job") {
 		t.Fatalf("open actions: %s", openPage)

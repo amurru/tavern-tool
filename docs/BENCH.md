@@ -170,7 +170,7 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
 
 ### Job lifecycle
 
-- `PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindowBlocks, deliveryWindowBlocks, reviewWindowBlocks int64, arbiter address) int`
+- `PostJob(cur realm, title, descriptionHash, category, skills string, budget, bidWindowBlocks, deliveryWindowBlocks, reviewWindowBlocks int64, arbiter address) int`
   - Payable. The attached amount must equal `budget`.
   - Reject empty title, empty description hash, budget <= 0, windows <= 0.
   - Reject `arbiter == client` and zero arbiter.
@@ -258,6 +258,7 @@ All state-changing functions are crossing functions taking `cur realm`. All paya
 - `ProfileJSON(addr address, offset, limit int) string` (work records where
   the address is client or freelancer, newest first)
 - `StatsJSON() string`
+- `ReputationJSON(addr address) string` (compact record for other realms)
 - `FreelancersJSON(offset, limit int) string` (newest-first declared profiles)
 - `ProfileOfJSON(addr address) string` (one declared profile)
 - `Render(path string) string`
@@ -327,6 +328,12 @@ View functions return bounded strings. Pagination is mandatory. The frontend rea
 > counts live bids and cannot be exhausted by bidding and withdrawing.
 > `Stats` gains `OpenJobs`, maintained on post, accept and cancel, exposed in
 > `StatsJSON` and used for the gnoweb board total.
+>
+> Amendment 2026-12-09 (pre-deploy, reversible): `Job` gains `Category`
+> (bounded to 32 UTF-8 bytes, may be empty), and `PostJob` takes it after
+> `descriptionHash`. `ReputationJSON(addr)` exposes a compact read-only
+> reputation record for other realms to import, and the gnoweb job page gains
+> a timeline section.
 
 ## 8. Accounting invariants
 

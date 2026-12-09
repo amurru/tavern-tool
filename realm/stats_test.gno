@@ -25,7 +25,7 @@ func TestStatsAcrossLifecycle(cur realm, t *testing.T) {
 	var posted []int
 	for _, title := range []string{"Cancel me", "Approve me", "Abandon me", "Dispute me"} {
 		testing.SetOriginSend(ugnot(budget))
-		posted = append(posted, PostJob(cross(cur), title, hashDesc, "go", budget, 10, 100, 5, arbiter))
+		posted = append(posted, PostJob(cross(cur), title, hashDesc, "development", "go", budget, 10, 100, 5, arbiter))
 	}
 	jobCancel, jobApprove, jobAbandon, jobDispute := posted[0], posted[1], posted[2], posted[3]
 
@@ -153,6 +153,20 @@ func TestStatsAcrossLifecycle(cur realm, t *testing.T) {
 		if !strings.Contains(profileJSON, want) {
 			t.Fatalf("ProfileJSON missing %s: %s", want, profileJSON)
 		}
+	}
+
+	reputation := ReputationJSON(fa)
+	for _, want := range []string{
+		"\"jobs\":2",
+		"\"earned\":12000000",
+		"\"disputes\":1",
+	} {
+		if !strings.Contains(reputation, want) {
+			t.Fatalf("ReputationJSON missing %s: %s", want, reputation)
+		}
+	}
+	if got := ReputationJSON(testAddr("nobody")); !strings.Contains(got, "\"jobs\":0") {
+		t.Fatalf("empty ReputationJSON: %s", got)
 	}
 
 	// An address with no activity still renders bounded zero counters.

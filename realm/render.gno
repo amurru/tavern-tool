@@ -221,9 +221,12 @@ func renderJobList(openOnly bool, offset int) string {
 func renderJobSummary(job *Job) string {
 	out := "### [" + mdEscape(job.Title) + "](" + viewLink("/job/"+strconv.Itoa(job.ID)) + ")\n\n"
 	out += "- Status: `" + jobStateName(job.State) + "`\n"
+	if job.Category != "" {
+		out += "- Category: " + mdEscape(job.Category) + "\n"
+	}
 	out += "- Budget: " + formatGnot(job.Budget) + "\n"
 	out += "- Skills: " + mdEscape(job.Skills) + "\n"
-	out += "- Client: `" + job.Client.String() + "`\n"
+	out += "- Client: [" + job.Client.String() + "](" + viewLink("/u/"+job.Client.String()) + ")\n"
 	out += "- Bid deadline height: " + strconv.FormatInt(job.BidDeadlineHeight, 10) + "\n\n"
 	return out
 }
@@ -236,6 +239,9 @@ func renderJob(jobID, bidOffset int) string {
 
 	out := "# " + mdEscape(job.Title) + "\n\n"
 	out += "- Status: `" + jobStateName(job.State) + "`\n"
+	if job.Category != "" {
+		out += "- Category: " + mdEscape(job.Category) + "\n"
+	}
 	out += "- Client: [" + job.Client.String() + "](" + viewLink("/u/"+job.Client.String()) + ")\n"
 	out += "- Arbiter: [" + job.Arbiter.String() + "](" + viewLink("/u/"+job.Arbiter.String()) + ")\n"
 	out += "- Budget: " + formatGnot(job.Budget) + "\n"
@@ -257,6 +263,19 @@ func renderJob(jobID, bidOffset int) string {
 	if job.DisputeDeadline > 0 {
 		out += "- Dispute deadline height: " + strconv.FormatInt(job.DisputeDeadline, 10) + "\n"
 		out += "- Dispute reason hash: `" + job.DisputeReasonHash + "`\n"
+	}
+	out += "\n"
+
+	out += "## Timeline\n\n"
+	out += "- Posted at height " + strconv.FormatInt(job.CreatedHeight, 10) + "\n"
+	if job.AcceptedBidID > 0 && job.DeliveryDeadline > 0 {
+		out += "- Bid accepted at height " + strconv.FormatInt(job.DeliveryDeadline-job.DeliveryWindowBlocks, 10) + "\n"
+	}
+	if job.SubmittedHeight > 0 {
+		out += "- Work submitted at height " + strconv.FormatInt(job.SubmittedHeight, 10) + "\n"
+	}
+	if job.DisputeDeadline > 0 {
+		out += "- Dispute opened at height " + strconv.FormatInt(job.DisputeDeadline-job.ReviewWindowBlocks, 10) + "\n"
 	}
 	out += "\n"
 

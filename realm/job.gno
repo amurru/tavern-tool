@@ -9,7 +9,7 @@ import (
 // PostJob creates a funded open job. The attached coins must equal budget
 // exactly. The client is derived from the realm context, never from an
 // argument. Returns the new job ID.
-func PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindowBlocks, deliveryWindowBlocks, reviewWindowBlocks int64, arbiter address) int {
+func PostJob(cur realm, title, descriptionHash, category, skills string, budget, bidWindowBlocks, deliveryWindowBlocks, reviewWindowBlocks int64, arbiter address) int {
 	if !cur.IsCurrent() {
 		panic(ErrSpoofedRealm)
 	}
@@ -27,6 +27,9 @@ func PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindow
 	}
 	if !isLowerHex64(descriptionHash) {
 		panic(ErrInvalidHash)
+	}
+	if len(category) > MaxCategoryLen || !isValidUTF8(category) {
+		panic(ErrInvalidCategory)
 	}
 	if len(skills) > MaxSkillsLen || !isValidUTF8(skills) {
 		panic(ErrInvalidSkills)
@@ -54,6 +57,7 @@ func PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindow
 		Client:               client,
 		Title:                title,
 		DescriptionHash:      descriptionHash,
+		Category:             category,
 		Skills:               skills,
 		Budget:               budget,
 		Escrow:               budget,

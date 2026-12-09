@@ -55,6 +55,7 @@ func jobJSONObject(job *Job) string {
 		",\"client\":" + jsonQuote(job.Client.String()) +
 		",\"title\":" + jsonQuote(job.Title) +
 		",\"descriptionHash\":" + jsonQuote(job.DescriptionHash) +
+		",\"category\":" + jsonQuote(job.Category) +
 		",\"skills\":" + jsonQuote(job.Skills) +
 		",\"budget\":" + strconv.FormatInt(job.Budget, 10) +
 		",\"escrow\":" + strconv.FormatInt(job.Escrow, 10) +
@@ -258,6 +259,25 @@ func BidsByAddressJSON(addr address, offset, limit int) string {
 		",\"offset\":" + strconv.Itoa(offset) +
 		",\"limit\":" + strconv.Itoa(limit) +
 		",\"total\":" + strconv.Itoa(total) +
+		"}"
+}
+
+// ReputationJSON returns a compact, stable reputation record intended for
+// other realms to import. It is read-only and never mutates storage.
+func ReputationJSON(addr address) string {
+	var jobs, earned, late, disputes int64
+	if p := profiles[addr]; p != nil {
+		jobs = p.FreelancerJobs
+		earned = p.FreelancerEarned
+		late = p.FreelancerLate
+		disputes = p.Disputes
+	}
+	return "{" +
+		"\"address\":" + jsonQuote(addr.String()) +
+		",\"jobs\":" + strconv.FormatInt(jobs, 10) +
+		",\"earned\":" + strconv.FormatInt(earned, 10) +
+		",\"late\":" + strconv.FormatInt(late, 10) +
+		",\"disputes\":" + strconv.FormatInt(disputes, 10) +
 		"}"
 }
 

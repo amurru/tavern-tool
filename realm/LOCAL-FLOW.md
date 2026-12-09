@@ -5,8 +5,8 @@ three throwaway keys: a client, a freelancer and an arbiter. It covers the job
 and bid lifecycle, delivery and approval, the review timeout, abandonment, a
 disputed job resolved 60/40 by the arbiter, and the JSON views.
 
-Scope note: `StatsJSON` and gnoweb `Render` are still versioned stubs. The
-TypeScript frontend and the Onyx deploy are later steps.
+Scope note: updated 2026-12-09. `StatsJSON`, profiles and gnoweb `Render` are
+implemented. The TypeScript frontend and the Onyx deploy are later steps.
 
 All keys and funds here are local development fixtures. Never reuse them on
 Onyx or any public chain.
@@ -124,7 +124,7 @@ blocks, review window 100 blocks. The `-send` must equal the budget exactly.
 bench_call client \
   -send 20000000ugnot \
   -func PostJob \
-  -args "Landing page" -args "$HASH" -args "gno,typescript" \
+  -args "Landing page" -args "$HASH" -args "design" -args "gno,typescript" \
   -args 20000000 -args 500 -args 1000 -args 100 \
   -args "$arbiter_addr"
 ```
@@ -184,7 +184,7 @@ the escrow and every still-active bond, and marks those bids `rejected`.
 bench_call client \
   -send 10000000ugnot \
   -func PostJob \
-  -args "Indexer" -args "$HASH" -args "go" \
+  -args "Indexer" -args "$HASH" -args "development" -args "go" \
   -args 10000000 -args 500 -args 1000 -args 100 \
   -args "$arbiter_addr"
 
@@ -260,7 +260,7 @@ review deadline, then let the freelancer claim the timeout.
 bench_call client \
   -send 10000000ugnot \
   -func PostJob \
-  -args "Timeout job" -args "$HASH" -args "go" \
+  -args "Timeout job" -args "$HASH" -args "development" -args "go" \
   -args 10000000 -args 500 -args 1000 -args 3 \
   -args "$arbiter_addr"
 
@@ -290,7 +290,7 @@ freelancer is paid nothing.
 bench_call client \
   -send 10000000ugnot \
   -func PostJob \
-  -args "Abandoned job" -args "$HASH" -args "go" \
+  -args "Abandoned job" -args "$HASH" -args "development" -args "go" \
   -args 10000000 -args 500 -args 1 -args 10 \
   -args "$arbiter_addr"
 
@@ -317,7 +317,7 @@ freelancer.
 bench_call client \
   -send 20000000ugnot \
   -func PostJob \
-  -args "Disputed job" -args "$HASH" -args "go" \
+  -args "Disputed job" -args "$HASH" -args "security" -args "go" \
   -args 20000000 -args 500 -args 1000 -args 100 \
   -args "$arbiter_addr"
 

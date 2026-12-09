@@ -32,6 +32,7 @@ type Job struct {
 	Client               address
 	Title                string
 	DescriptionHash      string
+	Category             string
 	Skills               string
 	Budget               int64
 	Escrow               int64

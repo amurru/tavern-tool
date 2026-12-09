@@ -21,16 +21,16 @@ func TestUTF8Validation(cur realm, t *testing.T) {
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
 	expectPanic(t, "invalid utf8 title", func() {
-		PostJob(cross(cur), invalid, hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), invalid, hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "invalid utf8 skills", func() {
-		PostJob(cross(cur), "Valid", hashDesc, invalid, 10000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Valid", hashDesc, "development", invalid, 10000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "truncated utf8 sequence", func() {
-		PostJob(cross(cur), "Caf\xc3", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Caf\xc3", hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 	})
 
-	jobID := PostJob(cross(cur), "Café ☕", hashDesc, "gno, diseño", 10000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Café ☕", hashDesc, "design", "gno, diseño", 10000000, 10, 100, 5, arbiter)
 	if jobs[jobID].Title != "Café ☕" {
 		t.Fatalf("multibyte title %q", jobs[jobID].Title)
 	}

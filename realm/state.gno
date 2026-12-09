@@ -17,6 +17,8 @@ const (
 	MaxTitleLen = 128
 	// MaxSkillsLen is the byte length bound for the skills field.
 	MaxSkillsLen = 256
+	// MaxCategoryLen is the byte length bound for a job category.
+	MaxCategoryLen = 32
 	// MaxNameLen is the byte length bound for a user profile display name.
 	MaxNameLen = 32
 	// MaxBioLen is the byte length bound for a user profile bio.

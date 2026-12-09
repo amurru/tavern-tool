@@ -107,39 +107,45 @@ func TestPostJobValidation(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(client))
 
 	expectPanic(t, "empty title", func() {
-		PostJob(cross(cur), "", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "long title", func() {
-		PostJob(cross(cur), strings.Repeat("x", MaxTitleLen+1), hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), strings.Repeat("x", MaxTitleLen+1), hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "empty description hash", func() {
-		PostJob(cross(cur), "Build X", "", "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", "", "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "bad description hash", func() {
-		PostJob(cross(cur), "Build X", "abc", "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", "abc", "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "long skills", func() {
-		PostJob(cross(cur), "Build X", hashDesc, strings.Repeat("x", MaxSkillsLen+1), 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", strings.Repeat("x", MaxSkillsLen+1), 20000000, 10, 100, 5, arbiter)
+	})
+	expectPanic(t, "long category", func() {
+		PostJob(cross(cur), "Build X", hashDesc, strings.Repeat("x", MaxCategoryLen+1), "go", 20000000, 10, 100, 5, arbiter)
+	})
+	expectPanic(t, "invalid utf8 category", func() {
+		PostJob(cross(cur), "Build X", hashDesc, "\xff", "go", 20000000, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "zero budget", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 0, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 0, 10, 100, 5, arbiter)
 	})
 	expectPanic(t, "zero bid window", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 0, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 0, 100, 5, arbiter)
 	})
 	expectPanic(t, "oversized window", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, MaxWindowBlocks+1, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, MaxWindowBlocks+1, 100, 5, arbiter)
 	})
 	expectPanic(t, "zero arbiter", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, address(""))
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, address(""))
 	})
 	expectPanic(t, "arbiter is client", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, client)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, client)
 	})
 
 	testing.SetOriginSend(ugnot(19999999))
 	expectPanic(t, "wrong payment", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 
 	// A published code realm is not a direct user call, even if it forwards a
@@ -147,12 +153,12 @@ func TestPostJobValidation(cur realm, t *testing.T) {
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewCodeRealm("gno.land/r/benchtest/attacker"))
 	expectPanic(t, "post from code realm", func() {
-		PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+		PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	})
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	id := PostJob(cross(cur), "Build X", hashDesc, "go,gno", 20000000, 10, 100, 5, arbiter)
+	id := PostJob(cross(cur), "Build X", hashDesc, "development", "go,gno", 20000000, 10, 100, 5, arbiter)
 	if id != 1 {
 		t.Fatalf("expected job id 1, got %d", id)
 	}
@@ -187,7 +193,7 @@ func TestPostAndCancel(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1000000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -257,7 +263,7 @@ func TestBidValidation(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1700000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -327,7 +333,7 @@ func TestWithdrawBid(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -376,7 +382,7 @@ func TestAcceptBid(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Build X", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Build X", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -440,7 +446,7 @@ func TestAcceptAuthorizationAndConflict(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	job1 := PostJob(cross(cur), "Job one", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	job1 := PostJob(cross(cur), "Job one", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -454,7 +460,7 @@ func TestAcceptAuthorizationAndConflict(cur realm, t *testing.T) {
 	// A job whose arbiter is the only bidder must reject acceptance.
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	job2 := PostJob(cross(cur), "Conflicted", hashDesc, "go", 20000000, 10, 100, 5, fa)
+	job2 := PostJob(cross(cur), "Conflicted", hashDesc, "development", "go", 20000000, 10, 100, 5, fa)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -498,11 +504,11 @@ func TestViews(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	job1 := PostJob(cross(cur), "One", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+	job1 := PostJob(cross(cur), "One", hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 	testing.SetOriginSend(ugnot(10000000))
-	PostJob(cross(cur), "Two", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+	PostJob(cross(cur), "Two", hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 	testing.SetOriginSend(ugnot(20000000))
-	job3 := PostJob(cross(cur), "Three", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	job3 := PostJob(cross(cur), "Three", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
@@ -512,7 +518,8 @@ func TestViews(cur realm, t *testing.T) {
 	SubmitBid(cross(cur), job3, 16000000, hashPlanB)
 
 	one := JobJSON(job1)
-	if !strings.Contains(one, "\"id\":1") || !strings.Contains(one, "\"state\":\"open\"") {
+	if !strings.Contains(one, "\"id\":1") || !strings.Contains(one, "\"state\":\"open\"") ||
+		!strings.Contains(one, "\"category\":\"development\"") {
 		t.Fatalf("JobJSON: %s", one)
 	}
 	if !strings.Contains(JobJSON(999), "job not found") {
@@ -594,7 +601,7 @@ func TestBidCapIgnoresWithdrawnBids(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Churn", hashDesc, "go", 10000000, 1000, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Churn", hashDesc, "development", "go", 10000000, 1000, 100, 5, arbiter)
 
 	griefer := testAddr("griefer")
 	for i := 0; i < MaxBidsPerJob; i++ {
@@ -630,7 +637,7 @@ func TestBidLimitAndLateAccept(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(10000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	jobID := PostJob(cross(cur), "Busy job", hashDesc, "go", 10000000, 10, 100, 5, arbiter)
+	jobID := PostJob(cross(cur), "Busy job", hashDesc, "development", "go", 10000000, 10, 100, 5, arbiter)
 
 	for i := 0; i < MaxBidsPerJob; i++ {
 		testing.SetOriginSend(ugnot(MinBond))

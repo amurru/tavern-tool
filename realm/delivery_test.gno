@@ -40,7 +40,7 @@ func newAssigned(cur realm, t *testing.T, budget, amount, deliveryWindow, review
 
 	testing.SetOriginSend(ugnot(budget))
 	testing.SetRealm(testing.NewUserRealm(f.client))
-	f.jobID = PostJob(cross(cur), "Build X", hashDesc, "go", budget, 10, deliveryWindow, reviewWindow, f.arbiter)
+	f.jobID = PostJob(cross(cur), "Build X", hashDesc, "development", "go", budget, 10, deliveryWindow, reviewWindow, f.arbiter)
 
 	testing.SetOriginSend(ugnot(bond))
 	testing.SetRealm(testing.NewUserRealm(f.fa))
@@ -316,7 +316,7 @@ func TestProfileJSON(cur realm, t *testing.T) {
 
 	testing.SetOriginSend(ugnot(20000000))
 	testing.SetRealm(testing.NewUserRealm(client))
-	job1 := PostJob(cross(cur), "One", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	job1 := PostJob(cross(cur), "One", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
 	bid1 := SubmitBid(cross(cur), job1, 18000000, hashPlanA)
@@ -324,7 +324,7 @@ func TestProfileJSON(cur realm, t *testing.T) {
 	AcceptBid(cross(cur), job1, bid1)
 
 	testing.SetOriginSend(ugnot(20000000))
-	job2 := PostJob(cross(cur), "Two", hashDesc, "go", 20000000, 10, 100, 5, arbiter)
+	job2 := PostJob(cross(cur), "Two", hashDesc, "development", "go", 20000000, 10, 100, 5, arbiter)
 	testing.SetOriginSend(ugnot(1800000))
 	testing.SetRealm(testing.NewUserRealm(fa))
 	bid2 := SubmitBid(cross(cur), job2, 18000000, hashPlanB)

@@ -8,6 +8,7 @@ var (
 	ErrInvalidTitle        = errors.New("bench: invalid title")
 	ErrInvalidHash         = errors.New("bench: hash must be 64 lowercase hex characters")
 	ErrInvalidSkills       = errors.New("bench: skills field too long")
+	ErrInvalidCategory     = errors.New("bench: category too long")
 	ErrInvalidBudget       = errors.New("bench: budget out of range")
 	ErrInvalidAmount       = errors.New("bench: amount out of range")
 	ErrInvalidWindow       = errors.New("bench: window out of range")

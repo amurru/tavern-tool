@@ -16,7 +16,7 @@ func TestRenderBoardAndJob(cur realm, t *testing.T) {
 	if !strings.Contains(board, "# Bench") {
 		t.Fatalf("board heading: %s", board)
 	}
-	if !strings.Contains(board, "/r/benchowner/bench:/job/1") {
+	if !strings.Contains(board, "/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench:/job/1") {
 		t.Fatalf("board job link must use the gnoweb colon form: %s", board)
 	}
 	if !strings.Contains(board, "Build \\[X\\] \\*now\\*") {

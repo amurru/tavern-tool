@@ -7,7 +7,7 @@ import (
 
 // realmPkgPath must match realm/gnomod.toml. It is used only to build gnoweb
 // links; update both files together when the deploy path changes.
-const realmPkgPath = "gno.land/r/benchowner/bench"
+const realmPkgPath = "gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench"
 
 const (
 	boardPageSize   = 10

@@ -326,6 +326,7 @@ func StatsJSON() string {
 		",\"jobsDisputed\":" + strconv.FormatInt(s.JobsDisputed, 10) +
 		",\"jobsAbandoned\":" + strconv.FormatInt(s.JobsAbandoned, 10) +
 		",\"jobsCancelled\":" + strconv.FormatInt(s.JobsCancelled, 10) +
+		",\"openJobs\":" + strconv.FormatInt(s.OpenJobs, 10) +
 		",\"totalPaid\":" + strconv.FormatInt(s.TotalPaid, 10) +
 		",\"totalBondForfeited\":" + strconv.FormatInt(s.TotalBondForfeited, 10) +
 		"}"

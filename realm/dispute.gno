@@ -23,6 +23,9 @@ func RejectWork(cur realm, jobID int, reasonHash string) {
 	if cur.Previous().Address() != job.Client {
 		panic(ErrUnauthorized)
 	}
+	if chainHeight() >= reviewDeadline(job) {
+		panic(ErrReviewWindowClosed)
+	}
 	if !isLowerHex64(reasonHash) {
 		panic(ErrInvalidHash)
 	}
@@ -63,6 +66,9 @@ func RaiseDispute(cur realm, jobID int, reasonHash string) {
 	}
 	if !isLowerHex64(reasonHash) {
 		panic(ErrInvalidHash)
+	}
+	if job.State == JobSubmitted && chainHeight() >= reviewDeadline(job) {
+		panic(ErrReviewWindowClosed)
 	}
 
 	job.DisputeReasonHash = reasonHash

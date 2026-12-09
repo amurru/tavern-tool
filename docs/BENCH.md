@@ -318,6 +318,15 @@ View functions return bounded strings. Pagination is mandatory. The frontend rea
 > specified; lateness is recorded on the work record, and the client keeps the
 > abandonment path until a submission lands. Stored user text (title, skills,
 > profile name, bio) must be valid UTF-8 so the JSON views always round-trip.
+>
+> Amendment 2026-12-09 (pre-deploy, reversible) - audit F1/F2/F4:
+> `RejectWork` and a client `RaiseDispute` from `Submitted` are rejected once
+> `reviewDeadline` has passed (`ErrReviewWindowClosed`); the freelancer's
+> `ClaimReviewTimeout` is the authoritative settlement path from then on.
+> `WithdrawBid` removes the bid from the job's bid list, so `MaxBidsPerJob`
+> counts live bids and cannot be exhausted by bidding and withdrawing.
+> `Stats` gains `OpenJobs`, maintained on post, accept and cancel, exposed in
+> `StatsJSON` and used for the gnoweb board total.
 
 ## 8. Accounting invariants
 

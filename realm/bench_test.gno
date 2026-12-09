@@ -581,6 +581,41 @@ func TestViews(cur realm, t *testing.T) {
 	assertAccounting(t, cur, benchAddr)
 }
 
+// TestBidCapIgnoresWithdrawnBids proves the per-job bid cap cannot be
+// exhausted by bidding and withdrawing: withdrawn bids leave the job list.
+func TestBidCapIgnoresWithdrawnBids(cur realm, t *testing.T) {
+	benchAddr := cur.Address()
+	resetState()
+	testing.SetHeight(10)
+
+	client := testAddr("client")
+	arbiter := testAddr("arbiter")
+	testing.IssueCoins(benchAddr, ugnot(10000000+MinBond))
+
+	testing.SetOriginSend(ugnot(10000000))
+	testing.SetRealm(testing.NewUserRealm(client))
+	jobID := PostJob(cross(cur), "Churn", hashDesc, "go", 10000000, 1000, 100, 5, arbiter)
+
+	griefer := testAddr("griefer")
+	for i := 0; i < MaxBidsPerJob; i++ {
+		// Model the bond arriving with the bid, then being refunded.
+		testing.IssueCoins(benchAddr, ugnot(MinBond))
+		testing.SetOriginSend(ugnot(MinBond))
+		testing.SetRealm(testing.NewUserRealm(griefer))
+		bidID := SubmitBid(cross(cur), jobID, 1000000, hashPlanA)
+		WithdrawBid(cross(cur), bidID)
+		if got := len(bidsByJob[jobID]); got != 0 {
+			t.Fatalf("withdrawn bid remains after cycle %d: %d", i, got)
+		}
+	}
+
+	testing.IssueCoins(benchAddr, ugnot(MinBond))
+	testing.SetOriginSend(ugnot(MinBond))
+	testing.SetRealm(testing.NewUserRealm(testAddr("real-bidder")))
+	SubmitBid(cross(cur), jobID, 2000000, hashPlanA)
+	assertAccounting(t, cur, benchAddr)
+}
+
 // TestBidLimitAndLateAccept covers two pre-deploy decisions: a hard cap on
 // bids per job (bounds storage and the AcceptBid refund loop) and accepting a
 // bid after the bid deadline (the deadline gates new bids, not selection).

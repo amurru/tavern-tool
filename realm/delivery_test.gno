@@ -210,6 +210,16 @@ func TestReviewTimeout(cur realm, t *testing.T) {
 		ClaimReviewTimeout(cross(cur), f.jobID)
 	})
 
+	// Once the review deadline passes, the client can no longer preempt the
+	// freelancer's timeout with a rejection or a dispute.
+	testing.SetRealm(testing.NewUserRealm(f.client))
+	expectPanic(t, "reject after review deadline", func() {
+		RejectWork(cross(cur), f.jobID, hashReason)
+	})
+	expectPanic(t, "dispute after review deadline", func() {
+		RaiseDispute(cross(cur), f.jobID, hashReason)
+	})
+
 	testing.SetRealm(testing.NewUserRealm(f.fa))
 	ClaimReviewTimeout(cross(cur), f.jobID)
 

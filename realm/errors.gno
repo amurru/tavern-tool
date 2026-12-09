@@ -32,6 +32,7 @@ var (
 	ErrJobNotDisputed      = errors.New("bench: job is not disputed")
 	ErrDisputeNotAllowed   = errors.New("bench: job cannot be disputed from this state")
 	ErrDeadlineNotReached  = errors.New("bench: deadline has not passed")
+	ErrReviewWindowClosed  = errors.New("bench: review deadline has passed")
 	ErrDisputeWindowClosed = errors.New("bench: dispute deadline has passed")
 	ErrInvalidBps          = errors.New("bench: client share must be 0..10000")
 	ErrInvalidName         = errors.New("bench: profile name must be 1..32 bytes")

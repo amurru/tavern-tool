@@ -109,6 +109,15 @@ func WithdrawBid(cur realm, bidID int) {
 	// Effects first.
 	bid.State = BidWithdrawn
 	bond := bid.Bond
+	// Drop the bid from the job's list so the per-job cap counts live bids
+	// only and cannot be exhausted by bidding and withdrawing.
+	ids := bidsByJob[bid.JobID]
+	for i := 0; i < len(ids); i++ {
+		if ids[i] == bidID {
+			bidsByJob[bid.JobID] = append(ids[:i], ids[i+1:]...)
+			break
+		}
+	}
 
 	// Interactions last.
 	sendUgnot(0, cur, bid.Freelancer, bond)
@@ -183,6 +192,7 @@ func AcceptBid(cur realm, jobID, bidID int) {
 	job.State = JobAssigned
 	job.AcceptedBidID = bidID
 	job.DeliveryDeadline = addHeight(chainHeight(), job.DeliveryWindowBlocks)
+	stats.OpenJobs--
 
 	// Emit and interact only after every persisted field is settled.
 	chain.Emit(

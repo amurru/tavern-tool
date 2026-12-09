@@ -162,16 +162,9 @@ func renderJobList(openOnly bool, offset int) string {
 		offset = 0
 	}
 
-	total := 0
-	for _, id := range jobIDs {
-		job := jobs[id]
-		if job == nil {
-			continue
-		}
-		if openOnly && job.State != JobOpen {
-			continue
-		}
-		total++
+	total := len(jobIDs)
+	if openOnly && stats != nil {
+		total = int(stats.OpenJobs)
 	}
 
 	out := "# Bench\n\n"

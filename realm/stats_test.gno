@@ -86,6 +86,10 @@ func TestStatsAcrossLifecycle(cur realm, t *testing.T) {
 	if got := stats.TotalBondForfeited; got != bond {
 		t.Fatalf("totalBondForfeited %d != %d", got, bond)
 	}
+	// Four posted, one cancelled and three accepted means no job is open.
+	if got := stats.OpenJobs; got != 0 {
+		t.Fatalf("openJobs %d != 0", got)
+	}
 
 	freelancer := profiles[fa]
 	if freelancer == nil {
@@ -131,6 +135,7 @@ func TestStatsAcrossLifecycle(cur realm, t *testing.T) {
 		"\"jobsDisputed\":1",
 		"\"jobsAbandoned\":1",
 		"\"jobsCancelled\":1",
+		"\"openJobs\":0",
 		"\"totalPaid\":12000000",
 	} {
 		if !strings.Contains(statsJSON, want) {

@@ -70,6 +70,7 @@ func PostJob(cur realm, title, descriptionHash, skills string, budget, bidWindow
 	jobs[id] = job
 	jobIDs = append(jobIDs, id)
 	stats.JobsPosted++
+	stats.OpenJobs++
 	profileFor(client).ClientJobs++
 
 	chain.Emit(
@@ -108,6 +109,7 @@ func CancelJob(cur realm, jobID int) {
 	job.Escrow = 0
 	job.State = JobCancelled
 	stats.JobsCancelled++
+	stats.OpenJobs--
 
 	var recipients []address
 	var amounts []int64

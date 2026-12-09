@@ -83,6 +83,7 @@ type Stats struct {
 	JobsDisputed       int64
 	JobsAbandoned      int64
 	JobsCancelled      int64
+	OpenJobs           int64
 	TotalPaid          int64
 	TotalBondForfeited int64
 }

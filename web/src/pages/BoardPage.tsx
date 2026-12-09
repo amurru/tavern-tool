@@ -100,7 +100,7 @@ export function BoardPage() {
         <div className="hero-stats" aria-label="Bench activity">
           <div>
             <span>Open jobs</span>
-            <strong>{openJobs.length}</strong>
+            <strong>{stats ? stats.openJobs : openJobs.length}</strong>
           </div>
           <div>
             <span>Escrowed</span>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { callRealm } from "../lib/adena";
 import { heightEta } from "../lib/clock";
-import { bondFor, formatGnot, isHex64, parseGnot } from "../lib/format";
+import { bondFor, formatGnot, isHex64, parseGnot, shortAddress } from "../lib/format";
 import { useChainClock } from "../lib/useChainClock";
 import { useHashedField } from "../lib/useHashedField";
 import { useTx } from "../lib/useTx";
@@ -231,6 +231,11 @@ export function JobActions({ job, bids, onDone }: JobActionsProps) {
               <p className="muted">
                 The bond is 10 percent of the bid, with a 1 GNOT minimum. It is
                 refunded when you lose or withdraw before acceptance.
+              </p>
+              <p className="muted small">
+                Arbiter for this job:{" "}
+                <code title={job.arbiter}>{shortAddress(job.arbiter)}</code>, chosen
+                by the client. Check their record before you bid.
               </p>
               <div className="form-grid">
                 <label className="field">

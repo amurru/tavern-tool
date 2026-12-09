@@ -129,6 +129,7 @@ export interface MarketStats {
   jobsDisputed: number;
   jobsAbandoned: number;
   jobsCancelled: number;
+  openJobs: number;
   totalPaid: number;
   totalBondForfeited: number;
 }

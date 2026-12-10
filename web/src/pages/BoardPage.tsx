@@ -109,15 +109,15 @@ export function BoardPage() {
         <div className="hero-stats" aria-label="Bench activity">
           <div>
             <span>Open jobs</span>
-            <strong>{stats ? stats.openJobs : openJobs.length}</strong>
+            <strong>{stats ? stats.openJobs : data ? openJobs.length : "-"}</strong>
           </div>
           <div>
             <span>Escrowed</span>
-            <strong>{formatGnot(escrowed)}</strong>
+            <strong>{data ? formatGnot(escrowed) : "-"}</strong>
           </div>
           <div>
             <span>Completed jobs</span>
-            <strong>{stats ? stats.jobsCompleted : jobs.filter((job) => job.state === "completed").length}</strong>
+            <strong>{stats ? stats.jobsCompleted : data ? jobs.filter((job) => job.state === "completed").length : "-"}</strong>
           </div>
           <div>
             <span>Paid to freelancers</span>
@@ -210,8 +210,11 @@ export function BoardPage() {
         </div>
 
         {error ? (
-          <div className="notice notice-error" role="alert">
-            Could not read the realm: {error}
+          <div className="notice notice-error notice-action" role="alert">
+            <span>Could not read the realm: {error}</span>
+            <button className="button button-quiet" type="button" onClick={() => void refresh()}>
+              Try again
+            </button>
           </div>
         ) : null}
 
@@ -221,7 +224,7 @@ export function BoardPage() {
               <div className="job-card skeleton" key={index} />
             ))}
           </div>
-        ) : pageItems.length ? (
+        ) : !data ? null : pageItems.length ? (
           <>
             <div className="grid grid-cards">
               {pageItems.map((job) => (

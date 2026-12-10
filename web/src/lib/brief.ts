@@ -12,6 +12,15 @@ export class BriefNotFoundError extends Error {
   }
 }
 
+// The store could not serve the bytes: usually the text was never published,
+// but a gateway outage looks the same from here. The UI keeps both readings.
+export class BriefUnavailableError extends Error {
+  constructor(detail: string) {
+    super(detail);
+    this.name = "BriefUnavailableError";
+  }
+}
+
 export interface PublishedBrief {
   hash: string;
   cid: string;
@@ -108,7 +117,20 @@ export async function fetchBrief(hash: string): Promise<FetchedBrief> {
     throw new BriefNotFoundError(hash);
   }
   if (!response.ok) {
-    throw new Error(await readError(response));
+    const text = await response.text();
+    let code = "";
+    let message = "";
+    try {
+      const payload = JSON.parse(text) as { error?: string; message?: string };
+      code = payload.error ?? "";
+      message = payload.message ?? "";
+    } catch {
+      message = text.slice(0, 300);
+    }
+    if (code === "brief_unavailable") {
+      throw new BriefUnavailableError(message || "The gateway could not serve it.");
+    }
+    throw new Error(message || code || `Brief store returned ${response.status}.`);
   }
   const text = await response.text();
   const actual = await sha256Hex(text);

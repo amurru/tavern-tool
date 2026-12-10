@@ -61,6 +61,10 @@ falls back to an "I already have a fingerprint" input.
 - Sample transaction: `rFJHgQkuQRUwgSTtxR7Pn+th7ORYmbq7A6Zs/2juuFo=`
   (a `SetProfile` call, block height 1754541 on Onyx).
 
+![The Bench job board](docs/screenshots/board.png)
+
+![A job page with a verified brief](docs/screenshots/job-brief.png)
+
 ## Repository layout
 
 ```

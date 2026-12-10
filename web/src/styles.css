@@ -745,6 +745,14 @@ textarea:focus {
   color: var(--red);
 }
 
+.notice-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
 .empty-state {
   display: flex;
   flex-direction: column;

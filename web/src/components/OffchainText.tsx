@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   BriefNotFoundError,
+  BriefUnavailableError,
   briefStoreEnabled,
   fetchBrief,
   MAX_BRIEF_BYTES,
@@ -11,7 +12,7 @@ import {
 import { shortHash, utf8Length, safeHttpUrl } from "../lib/format";
 import { CopyButton } from "./CopyButton";
 
-type Status = "loading" | "ready" | "missing" | "error";
+type Status = "loading" | "ready" | "missing" | "unavailable" | "error";
 
 interface OffchainTextProps {
   title: string;
@@ -63,6 +64,9 @@ export function OffchainText({
         }
         if (caught instanceof BriefNotFoundError) {
           setStatus("missing");
+        } else if (caught instanceof BriefUnavailableError) {
+          setStatus("unavailable");
+          setError(caught.message);
         } else {
           setStatus("error");
           setError(caught instanceof Error ? caught.message : String(caught));
@@ -172,6 +176,16 @@ export function OffchainText({
         )
       ) : null}
 
+      {status === "unavailable" ? (
+        <div className="notice notice-info">
+          <p>
+            The text is not available from IPFS right now. It may not be
+            published yet, or the gateway may be temporarily unreachable.
+          </p>
+          {error ? <p className="small">{error}</p> : null}
+        </div>
+      ) : null}
+
       {status === "error" ? (
         <div className="notice notice-error" role="alert">
           <p>The text could not be fetched from IPFS. It may not be published yet.</p>
@@ -179,7 +193,7 @@ export function OffchainText({
         </div>
       ) : null}
 
-      {status === "missing" || status === "error" ? (
+      {status === "missing" || status === "unavailable" || status === "error" ? (
         <>
           <div className="brief-fingerprint">
             <span>On-chain fingerprint</span>

@@ -36,7 +36,8 @@ Working name: Bench. The name must not start with "Gno".
   (2026-12-10) and seeded with demo jobs, bids and profiles.
 - The frontend is live at https://bench-web.amurru.workers.dev and the brief
   store at https://bench-briefs.amurru.workers.dev (Cloudflare Workers, both
-  deployed 2026-12-10). Brief pinning waits on a pinning-service token.
+  deployed 2026-12-10). Briefs pin through Filebase's IPFS RPC and the PUT/GET
+  round trip is verified.
 - A funded Onyx key exists locally. Do not put the key name, address, passphrase path or balance in this public file. The private handoff is in `.local/SESSION.md`, which is gitignored.
 - Toolchain installed locally in `.gno/bin`: `gno` v1.8.0, `gnokey` v1.8.0, `gnodev` v1.8.0.
 - DoraHacks registration is done.

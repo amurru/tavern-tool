@@ -22,6 +22,8 @@
   --violet-soft: #e5e1f2;
   --red-strong: #efc9c1;
   --surface: #fffaf1;
+  --header-bg: rgba(244, 238, 226, 0.86);
+  --header-line: rgba(185, 169, 143, 0.55);
   --hero-bg: linear-gradient(130deg, rgba(255, 250, 241, 0.96), rgba(246, 221, 202, 0.62)), #fffaf1;
   --shadow: 0 18px 40px rgba(62, 45, 24, 0.09);
   --radius: 18px;
@@ -152,8 +154,8 @@ textarea {
   align-items: center;
   gap: 1.2rem;
   padding: 0.9rem clamp(1rem, 4vw, 3.2rem);
-  border-bottom: 1px solid rgba(185, 169, 143, 0.55);
-  background: rgba(244, 238, 226, 0.86);
+  border-bottom: 1px solid var(--header-line);
+  background: var(--header-bg);
   backdrop-filter: blur(18px);
 }
 
@@ -1682,6 +1684,8 @@ textarea:focus {
   --violet-soft: #2e2740;
   --red-strong: #4a2320;
   --surface: #201a12;
+  --header-bg: rgba(22, 18, 13, 0.86);
+  --header-line: rgba(90, 76, 54, 0.55);
   --hero-bg: linear-gradient(130deg, rgba(33, 27, 19, 0.96), rgba(58, 36, 21, 0.62)), #201a12;
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
   color-scheme: dark;

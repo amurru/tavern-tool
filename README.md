@@ -58,7 +58,8 @@ falls back to an "I already have a fingerprint" input.
   https://onyx.testnets.gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench
 - Frontend: https://bench-web.amurru.workers.dev
 - Brief store: https://bench-briefs.amurru.workers.dev
-- Sample transaction: not recorded yet.
+- Sample transaction: `rFJHgQkuQRUwgSTtxR7Pn+th7ORYmbq7A6Zs/2juuFo=`
+  (a `SetProfile` call, block height 1754541 on Onyx).
 
 ## Repository layout
 

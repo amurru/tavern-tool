@@ -6,8 +6,8 @@ client accepts one bid, the freelancer submits a deliverable hash, and approval
 releases escrow, returns the bond, and writes a portable on-chain work record.
 Timeouts and a named arbiter handle non-delivery and disputes.
 
-Status: realm, frontend and brief store implemented and tested locally. No live
-deployment yet.
+Status: deployed on Gno's Onyx testnet - realm, frontend and brief store are
+live (links below).
 
 ## Why
 
@@ -47,7 +47,8 @@ exact match. A brief that has not been published shows a publish form instead of
 a dead hash, and anyone holding the original text can restore it.
 
 `brief-store/` is a small Cloudflare Worker that verifies and pins briefs. It
-needs a Kubo RPC endpoint. See `brief-store/README.md`. Set
+pins through a Kubo RPC endpoint or any IPFS Pinning Service API. See
+`brief-store/README.md`. Set
 `VITE_BRIEF_STORE_URL` in the web build to its URL. Without it, the post form
 falls back to an "I already have a fingerprint" input.
 
@@ -55,8 +56,8 @@ falls back to an "I already have a fingerprint" input.
 
 - Realm on Onyx:
   https://onyx.testnets.gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench
-- Frontend: not deployed yet.
-- Brief store: not deployed yet.
+- Frontend: https://bench-web.amurru.workers.dev
+- Brief store: https://bench-briefs.amurru.workers.dev
 - Sample transaction: not recorded yet.
 
 ## Repository layout

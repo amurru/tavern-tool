@@ -1,0 +1,8 @@
+name = "bench-web"
+compatibility_date = "2026-01-01"
+
+# Static hosting for the built frontend. The app uses a hash router, so every
+# route lives under /; single-page handling keeps deep paths working anyway.
+[assets]
+directory = "./dist"
+not_found_handling = "single-page-application"

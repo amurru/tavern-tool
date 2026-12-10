@@ -5,6 +5,7 @@ compatibility_date = "2026-01-01"
 [vars]
 IPFS_GATEWAY_URL = "https://ipfs.io"
 MAX_BRIEF_BYTES = "65536"
+CORS_ORIGIN = "https://bench-web.amurru.workers.dev"
 
 # Pinning is configured outside wrangler.toml:
 # - IPFS_API_URL: a Kubo RPC endpoint (local IPFS Desktop or your own node).

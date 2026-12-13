@@ -118,6 +118,11 @@ export function ThreadPanel({ job, acceptedFreelancer }: ThreadPanelProps) {
     }
   }
 
+  if (!threadPoll.data && !threadPoll.error) {
+    // Still waiting for the realm's first answer: render nothing rather than
+    // flashing a panel a realm without thread support would remove.
+    return null;
+  }
   if (unsupported) {
     return null;
   }

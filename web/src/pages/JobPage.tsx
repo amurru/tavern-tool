@@ -4,6 +4,7 @@ import { CopyButton } from "../components/CopyButton";
 import { JobActions } from "../components/JobActions";
 import { OffchainText } from "../components/OffchainText";
 import { StatusBadge } from "../components/StatusBadge";
+import { ThreadPanel } from "../components/ThreadPanel";
 import { TxStatus } from "../components/TxStatus";
 import { gnowebRenderUrl } from "../config";
 import { callRealm } from "../lib/adena";
@@ -214,6 +215,11 @@ export function JobPage() {
               publishHint="Paste the exact dispute reason text."
             />
           ) : null}
+
+          <ThreadPanel
+            job={job}
+            acceptedFreelancer={acceptedBid?.freelancer ?? null}
+          />
 
           <section className="panel">
             <div className="panel-heading">

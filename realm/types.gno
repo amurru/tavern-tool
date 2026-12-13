@@ -100,6 +100,15 @@ type ProfileAgg struct {
 	Disputes         int64
 }
 
+// ThreadAnchor is one on-chain commitment to the head of a job's off-chain
+// message thread. Messages link to their predecessor by hash, so a single head
+// commits to the whole history before it.
+type ThreadAnchor struct {
+	Head   string
+	By     address
+	Height int64
+}
+
 // UserProfile is the self-declared marketplace identity for an address. All
 // strings are bounded by SetProfile and the layout is frozen at deploy.
 type UserProfile struct {

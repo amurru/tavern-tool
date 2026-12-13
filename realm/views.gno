@@ -333,6 +333,30 @@ func ProfileJSON(addr address, offset, limit int) string {
 		"}"
 }
 
+// threadAnchorJSON renders one anchored thread head.
+func threadAnchorJSON(a *ThreadAnchor) string {
+	return "{" +
+		"\"head\":" + jsonQuote(a.Head) +
+		",\"by\":" + jsonQuote(a.By.String()) +
+		",\"height\":" + strconv.FormatInt(a.Height, 10) +
+		"}"
+}
+
+// ThreadJSON returns the anchored heads for one job in the order they were
+// recorded. Each head commits to every message before it.
+func ThreadJSON(jobID int) string {
+	anchors := threadAnchors[jobID]
+	items := make([]string, 0, len(anchors))
+	for i := 0; i < len(anchors); i++ {
+		items = append(items, threadAnchorJSON(anchors[i]))
+	}
+	return "{" +
+		"\"jobID\":" + strconv.Itoa(jobID) +
+		",\"anchors\":[" + joinStrings(items, ",") + "]" +
+		",\"total\":" + strconv.Itoa(len(anchors)) +
+		"}"
+}
+
 // StatsJSON returns lifetime marketplace counters. They are maintained
 // incrementally, so the cost does not grow with the number of jobs.
 func StatsJSON() string {

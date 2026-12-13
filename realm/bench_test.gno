@@ -37,6 +37,7 @@ func resetState() {
 	profiles = nil
 	userProfiles = nil
 	profileAddresses = nil
+	threadAnchors = nil
 }
 
 // expectPanic runs fn and fails unless it panics. A crossing function panic

@@ -7,6 +7,7 @@ import type {
   MarketStats,
   ProfilePage,
   ProfilesPage,
+  ThreadPage,
 } from "../types";
 
 interface JsonRpcResponse {
@@ -139,6 +140,10 @@ export async function fetchProfile(
 
 export async function fetchStats(): Promise<MarketStats> {
   return queryEval<MarketStats>(`${config.realmPath}.StatsJSON()`);
+}
+
+export async function fetchThread(jobID: number): Promise<ThreadPage> {
+  return queryEval<ThreadPage>(`${config.realmPath}.ThreadJSON(${jobID})`);
 }
 
 export async function fetchFreelancers(

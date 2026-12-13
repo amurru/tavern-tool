@@ -7,7 +7,7 @@ import (
 
 // realmPkgPath must match realm/gnomod.toml. It is used only to build gnoweb
 // links; update both files together when the deploy path changes.
-const realmPkgPath = "gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench"
+const realmPkgPath = "gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/v2/bench"
 
 const (
 	boardPageSize   = 10
@@ -278,6 +278,18 @@ func renderJob(jobID, bidOffset int) string {
 		out += "- Dispute opened at height " + strconv.FormatInt(job.DisputeDeadline-job.ReviewWindowBlocks, 10) + "\n"
 	}
 	out += "\n"
+
+	out += "## Thread\n\n"
+	anchors := threadAnchors[jobID]
+	if len(anchors) == 0 {
+		out += "No anchored messages yet.\n\n"
+	} else {
+		for i := len(anchors) - 1; i >= 0; i-- {
+			a := anchors[i]
+			out += "- `" + a.Head + "` anchored by [" + a.By.String() + "](" + viewLink("/u/"+a.By.String()) + ") at height " + strconv.FormatInt(a.Height, 10) + "\n"
+		}
+		out += "\n"
+	}
 
 	out += "## Bids\n\n"
 	ids := bidsByJob[jobID]

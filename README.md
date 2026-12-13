@@ -52,6 +52,16 @@ pins through a Kubo RPC endpoint or any IPFS Pinning Service API. See
 `VITE_BRIEF_STORE_URL` in the web build to its URL. Without it, the post form
 falls back to an "I already have a fingerprint" input.
 
+## In-job threads
+
+Jobs carry a conversation that stays off chain but provable. Each message is
+signed by its author's wallet (an ADR-036 sign-data proof), linked to the
+previous message by hash, and stored in the brief store. The realm records
+anchored heads, so one anchor commits to the whole history. Only the client,
+the accepted freelancer and the arbiter may anchor. See `docs/THREAD.md` for
+the protocol. The thread panel appears on a job page when the deployed realm
+exposes `ThreadJSON`.
+
 ## Live links
 
 - Realm on Onyx:
@@ -215,6 +225,7 @@ bytes hash to the on-chain value.
 - [Realm implementation blueprint](docs/REALM-BLUEPRINT.md)
 - [Delivery and dispute blueprint](docs/DELIVERY-BLUEPRINT.md)
 - [Frontend and gnoweb implementation record](docs/FRONTEND.md)
+- [In-job thread protocol](docs/THREAD.md)
 - [Local gnodev walkthrough](realm/LOCAL-FLOW.md)
 - [Session start notes](docs/SESSION-START.md)
 - Hackathon brief: [docs/T-0044.md](docs/T-0044.md)

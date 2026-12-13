@@ -124,6 +124,18 @@ export interface ProfilePage {
   total: number;
 }
 
+export interface ThreadAnchor {
+  head: string;
+  by: string;
+  height: number;
+}
+
+export interface ThreadPage {
+  jobID: number;
+  anchors: ThreadAnchor[];
+  total: number;
+}
+
 export interface MarketStats {
   jobsPosted: number;
   jobsCompleted: number;

@@ -51,7 +51,6 @@ The differentiator is not escrow by itself. The field already has many escrow an
 
 ### Out of scope for v1
 
-- Chat or messaging.
 - Multi-milestone jobs.
 - Teams or agencies.
 - Fiat payments, cards or bank transfer.

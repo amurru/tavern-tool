@@ -28,6 +28,8 @@ const (
 	MaxBidsPerJob = 50
 	// MaxPageSize is the hard cap for every paginated view.
 	MaxPageSize = 100
+	// MaxThreadAnchors bounds the anchored heads kept per job thread.
+	MaxThreadAnchors = 64
 	// maxInt64 is used for explicit height overflow checks.
 	maxInt64 int64 = 9223372036854775807
 )
@@ -46,6 +48,7 @@ var (
 	profiles         map[address]*ProfileAgg
 	userProfiles     map[address]*UserProfile
 	profileAddresses []address
+	threadAnchors    map[int][]*ThreadAnchor
 )
 
 // ensureInit lazily creates the storage roots. Gno persists these roots across
@@ -77,6 +80,9 @@ func ensureInit() {
 	}
 	if userProfiles == nil {
 		userProfiles = make(map[address]*UserProfile)
+	}
+	if threadAnchors == nil {
+		threadAnchors = make(map[int][]*ThreadAnchor)
 	}
 }
 

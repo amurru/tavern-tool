@@ -41,8 +41,28 @@ jobs:
       - name: Scan dependencies
         run: ./osv-scanner scan source -r web brief-store
 
-  # Realm tests need the Gno toolchain and a GNOROOT source tree, which are
-  # installed locally rather than in CI. Run them before pushing:
-  #   export PATH="$PWD/.gno/bin:$PATH"
-  #   export GNOROOT=/path/to/gno-v1.8.0
-  #   cd realm && gno test . && gno lint .
+  # Realm tests need the Gno toolchain and a GNOROOT source tree. Both are
+  # pinned to v1.8.0 so CI matches the version the realm was written against.
+  realm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install the Gno toolchain
+        run: |
+          mkdir -p "$HOME/gno/bin"
+          curl -sSL -o "$HOME/gno/bin/gno" https://github.com/gnolang/gno/releases/download/v1.8.0/gno_linux_amd64
+          chmod +x "$HOME/gno/bin/gno"
+          echo "$HOME/gno/bin" >> "$GITHUB_PATH"
+      - name: Check out the Gno source tree for GNOROOT
+        run: |
+          git clone --depth 1 --branch v1.8.0 --filter=blob:none --sparse https://github.com/gnolang/gno.git "$HOME/gno-src"
+          cd "$HOME/gno-src"
+          git sparse-checkout set gnovm/stdlibs gnovm/tests examples
+      - name: Test, lint and format-check the realm
+        working-directory: realm
+        run: |
+          export GNOROOT="$HOME/gno-src"
+          gno test .
+          gno lint .
+          gno fmt -diff . > /tmp/fmt.diff
+          test ! -s /tmp/fmt.diff || { cat /tmp/fmt.diff; exit 1; }

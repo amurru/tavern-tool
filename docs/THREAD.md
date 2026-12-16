@@ -78,6 +78,19 @@ needed for a message that must be provable before the next lifecycle event.
 3. Verify the signature of every message against its exact text, the chain,
    the origin and the purpose.
 
+## Seeding a demo thread without a browser wallet
+
+`web/scripts/seed-thread.mjs` signs one message with a local key in the same
+ADR-036 form Adena produces, and prints the proof JSON:
+
+```bash
+node web/scripts/seed-thread.mjs <mnemonic-file> <signer-address> "<message text>"
+```
+
+The mnemonic file is read only and never printed; the script refuses if the
+mnemonic does not derive the given address. Publish the proof to the brief
+store, then call `AnchorThread` with the blob's SHA-256 to put it on chain.
+
 ## What an anchor proves, and what it does not
 
 An anchor proves that the transcript existed at anchor time and was not

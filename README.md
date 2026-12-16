@@ -65,7 +65,7 @@ exposes `ThreadJSON`.
 ## Live links
 
 - Realm on Onyx:
-  https://onyx.testnets.gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench
+  https://onyx.testnets.gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/v2/bench
 - Frontend: https://bench-web.amurru.workers.dev
 - Brief store: https://bench-briefs.amurru.workers.dev
 - Sample transaction: `rFJHgQkuQRUwgSTtxR7Pn+th7ORYmbq7A6Zs/2juuFo=`

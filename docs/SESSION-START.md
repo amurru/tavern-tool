@@ -32,8 +32,10 @@ Working name: Bench. The name must not start with "Gno".
   briefs in the browser, verifies them on read, and offers a publish form when a
   brief is missing.
 - The realm is deployed on Onyx at
-  `gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/bench`
-  (2026-12-10) and seeded with demo jobs, bids and profiles.
+  `gno.land/r/g1rznfnc0l5ct00g280c8xeq57cy9frqleguyuhf/v2/bench`
+  (2026-12-17, with in-job threads) and seeded with demo jobs, bids and
+  profiles. The earlier deployment at `.../bench` (2026-12-10) remains on chain
+  but the frontend now points at v2.
 - The frontend is live at https://bench-web.amurru.workers.dev and the brief
   store at https://bench-briefs.amurru.workers.dev (Cloudflare Workers, both
   deployed 2026-12-10). Briefs pin through Filebase's IPFS RPC and the PUT/GET

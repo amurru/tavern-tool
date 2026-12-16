@@ -42,6 +42,23 @@ text; frontend XSS, wallet phishing or unintended `DoContract` payloads; brief
 hash substitution or KV cache poisoning (both require a SHA-256 preimage);
 SSRF through the `IPFS_*` environment variables; and oversized request bodies.
 
+## Dependency advisories after the Adena SDK (2026-12-17)
+
+The in-job thread UI uses `@adena-wallet/sdk` to verify sign-data proofs. Its
+browser dependency tree carries three advisories that Bench's own code cannot
+reach:
+
+| ID | Package | Why it is accepted |
+| --- | --- | --- |
+| GHSA-848j-6mx2-7j84 | elliptic 6.6.1 | No fixed version exists. Transitive crypto dependency of the wallet SDK; Bench does not use elliptic directly |
+| GHSA-w5hq-g745-h8pq | uuid 9.x under `@metamask/utils` | Bench never calls uuid v3/v5/v6 with a caller-provided buffer |
+| GHSA-37g9-w4hg-h9qr | ws 8.21 nested under ethers | Bench talks HTTP to the Gno RPC; only the wallet UI opens websockets |
+
+They are ignored explicitly in `osv-scanner.toml`, with the same reasons, so
+the scan stays honest instead of red. `web/package-lock.json` was also
+regenerated because it had pinned typescript to a local symlink that does not
+exist on CI.
+
 ## Residual risks
 
 - The arbiter is chosen by the client and their independence cannot be proven

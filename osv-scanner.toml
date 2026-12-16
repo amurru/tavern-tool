@@ -1,0 +1,17 @@
+# OSV-Scanner configuration.
+#
+# The ignored advisories all come from the Adena wallet SDK's browser
+# dependency tree. Bench does not call the affected code paths itself; the
+# reasoning for each entry is in docs/SECURITY.md.
+
+[[IgnoredVulns]]
+id = "GHSA-848j-6mx2-7j84"
+reason = "elliptic: no fixed version exists. Transitive crypto dependency of the wallet SDK; Bench does not use elliptic directly."
+
+[[IgnoredVulns]]
+id = "GHSA-w5hq-g745-h8pq"
+reason = "uuid 9.x under @metamask/utils in the wallet SDK: Bench never calls uuid v3/v5/v6 with a caller-provided buffer."
+
+[[IgnoredVulns]]
+id = "GHSA-37g9-w4hg-h9qr"
+reason = "ws 8.21 nested under ethers in the wallet SDK: Bench talks HTTP to the Gno RPC; only the wallet UI opens websockets."
